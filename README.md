@@ -85,10 +85,19 @@ D:\Python\env2\Scripts\python.exe -m mypy services\vision-worker\app
 
 Step 2 目前只有 repository 內的 SQL 與文件；尚未連結或部署任何遠端 Supabase project。
 
+## Step 3 Authentication Foundation
+
+- Supabase SSR browser/server clients 與 Next.js 16 Proxy session refresh
+- Email + Password 登入、註冊、信箱驗證、忘記密碼、重設密碼與登出
+- Server-side route protection、Profile 驗證與 Dashboard placeholder
+- Zod validation、共用 Auth UI 與 Vitest/Testing Library 測試
+
+環境設定、local Auth 測試與 production callback 說明請參閱
+[`docs/authentication.md`](docs/authentication.md)。
+
 ## 尚未完成
 
 - Supabase project credentials 與遠端 migration deployment
-- Auth UI
 - Upload API
 - OCR repository integration
 - OpenCV IV
@@ -99,4 +108,4 @@ OCR 結果未經人工確認前，禁止直接寫入正式收藏資料。無可�
 
 ## 下一階段
 
-Step 2 驗收後，Step 3 才開始 Supabase Auth 與 Web client integration。
+Step 3 驗收後，Step 4 才開始 Screenshot Upload 與 Storage API integration。
