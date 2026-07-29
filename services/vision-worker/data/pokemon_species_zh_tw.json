@@ -1,1 +1,291 @@
-[]
+[
+  {
+    "dex_number": 150,
+    "form_key": "normal",
+    "canonical_name": "Mewtwo",
+    "name_zh_tw": "超夢",
+    "aliases": [
+      "超夢"
+    ]
+  },
+  {
+    "dex_number": 150,
+    "form_key": "mega-x",
+    "canonical_name": "Mega Mewtwo X",
+    "name_zh_tw": "超夢",
+    "aliases": [
+      "超夢X",
+      "超夢 X",
+      "Mega超夢X",
+      "Mega 超夢 X"
+    ]
+  },
+  {
+    "dex_number": 150,
+    "form_key": "mega-y",
+    "canonical_name": "Mega Mewtwo Y",
+    "name_zh_tw": "超夢",
+    "aliases": [
+      "超夢Y",
+      "超夢 Y",
+      "Mega超夢Y",
+      "Mega 超夢 Y"
+    ]
+  },
+  {
+    "dex_number": 94,
+    "form_key": "normal",
+    "canonical_name": "Gengar",
+    "name_zh_tw": "耿鬼",
+    "aliases": [
+      "耿鬼"
+    ]
+  },
+  {
+    "dex_number": 94,
+    "form_key": "mega",
+    "canonical_name": "Mega Gengar",
+    "name_zh_tw": "耿鬼",
+    "aliases": [
+      "Mega耿鬼",
+      "Mega 耿鬼"
+    ]
+  },
+  {
+    "dex_number": 248,
+    "form_key": "normal",
+    "canonical_name": "Tyranitar",
+    "name_zh_tw": "班基拉斯",
+    "aliases": [
+      "班基拉斯"
+    ]
+  },
+  {
+    "dex_number": 248,
+    "form_key": "mega",
+    "canonical_name": "Mega Tyranitar",
+    "name_zh_tw": "班基拉斯",
+    "aliases": [
+      "Mega班基拉斯",
+      "Mega 班基拉斯"
+    ]
+  },
+  {
+    "dex_number": 382,
+    "form_key": "normal",
+    "canonical_name": "Kyogre",
+    "name_zh_tw": "蓋歐卡",
+    "aliases": [
+      "蓋歐卡"
+    ]
+  },
+  {
+    "dex_number": 382,
+    "form_key": "primal",
+    "canonical_name": "Primal Kyogre",
+    "name_zh_tw": "蓋歐卡",
+    "aliases": [
+      "原始蓋歐卡",
+      "原始 蓋歐卡"
+    ]
+  },
+  {
+    "dex_number": 383,
+    "form_key": "normal",
+    "canonical_name": "Groudon",
+    "name_zh_tw": "固拉多",
+    "aliases": [
+      "固拉多"
+    ]
+  },
+  {
+    "dex_number": 383,
+    "form_key": "primal",
+    "canonical_name": "Primal Groudon",
+    "name_zh_tw": "固拉多",
+    "aliases": [
+      "原始固拉多",
+      "原始 固拉多"
+    ]
+  },
+  {
+    "dex_number": 384,
+    "form_key": "normal",
+    "canonical_name": "Rayquaza",
+    "name_zh_tw": "烈空坐",
+    "aliases": [
+      "烈空坐"
+    ]
+  },
+  {
+    "dex_number": 384,
+    "form_key": "mega",
+    "canonical_name": "Mega Rayquaza",
+    "name_zh_tw": "烈空坐",
+    "aliases": [
+      "Mega烈空坐",
+      "Mega 烈空坐"
+    ]
+  },
+  {
+    "dex_number": 445,
+    "form_key": "normal",
+    "canonical_name": "Garchomp",
+    "name_zh_tw": "烈咬陸鯊",
+    "aliases": [
+      "烈咬陸鯊"
+    ]
+  },
+  {
+    "dex_number": 445,
+    "form_key": "mega",
+    "canonical_name": "Mega Garchomp",
+    "name_zh_tw": "烈咬陸鯊",
+    "aliases": [
+      "Mega烈咬陸鯊",
+      "Mega 烈咬陸鯊"
+    ]
+  },
+  {
+    "dex_number": 448,
+    "form_key": "normal",
+    "canonical_name": "Lucario",
+    "name_zh_tw": "路卡利歐",
+    "aliases": [
+      "路卡利歐"
+    ]
+  },
+  {
+    "dex_number": 448,
+    "form_key": "mega",
+    "canonical_name": "Mega Lucario",
+    "name_zh_tw": "路卡利歐",
+    "aliases": [
+      "Mega路卡利歐",
+      "Mega 路卡利歐"
+    ]
+  },
+  {
+    "dex_number": 473,
+    "form_key": "normal",
+    "canonical_name": "Mamoswine",
+    "name_zh_tw": "象牙豬",
+    "aliases": [
+      "象牙豬"
+    ]
+  },
+  {
+    "dex_number": 798,
+    "form_key": "normal",
+    "canonical_name": "Kartana",
+    "name_zh_tw": "紙御劍",
+    "aliases": [
+      "紙御劍"
+    ]
+  },
+  {
+    "dex_number": 807,
+    "form_key": "normal",
+    "canonical_name": "Zeraora",
+    "name_zh_tw": "捷拉奧拉",
+    "aliases": [
+      "捷拉奧拉"
+    ]
+  },
+  {
+    "dex_number": 483,
+    "form_key": "normal",
+    "canonical_name": "Dialga",
+    "name_zh_tw": "帝牙盧卡",
+    "aliases": [
+      "帝牙盧卡"
+    ]
+  },
+  {
+    "dex_number": 483,
+    "form_key": "origin",
+    "canonical_name": "Origin Forme Dialga",
+    "name_zh_tw": "帝牙盧卡",
+    "aliases": [
+      "起源形態帝牙盧卡",
+      "起源型態帝牙盧卡",
+      "起源 帝牙盧卡"
+    ]
+  },
+  {
+    "dex_number": 484,
+    "form_key": "normal",
+    "canonical_name": "Palkia",
+    "name_zh_tw": "帕路奇亞",
+    "aliases": [
+      "帕路奇亞"
+    ]
+  },
+  {
+    "dex_number": 484,
+    "form_key": "origin",
+    "canonical_name": "Origin Forme Palkia",
+    "name_zh_tw": "帕路奇亞",
+    "aliases": [
+      "起源形態帕路奇亞",
+      "起源型態帕路奇亞",
+      "起源 帕路奇亞"
+    ]
+  },
+  {
+    "dex_number": 800,
+    "form_key": "normal",
+    "canonical_name": "Necrozma",
+    "name_zh_tw": "奈克洛茲瑪",
+    "aliases": [
+      "奈克洛茲瑪"
+    ]
+  },
+  {
+    "dex_number": 800,
+    "form_key": "dusk-mane",
+    "canonical_name": "Dusk Mane Necrozma",
+    "name_zh_tw": "奈克洛茲瑪",
+    "aliases": [
+      "黃昏之鬃奈克洛茲瑪",
+      "黃昏之鬃 奈克洛茲瑪"
+    ]
+  },
+  {
+    "dex_number": 800,
+    "form_key": "dawn-wings",
+    "canonical_name": "Dawn Wings Necrozma",
+    "name_zh_tw": "奈克洛茲瑪",
+    "aliases": [
+      "拂曉之翼奈克洛茲瑪",
+      "拂曉之翼 奈克洛茲瑪"
+    ]
+  },
+  {
+    "dex_number": 935,
+    "form_key": "normal",
+    "canonical_name": "Charcadet",
+    "name_zh_tw": "炭小侍",
+    "aliases": [
+      "炭小侍"
+    ]
+  },
+  {
+    "dex_number": 936,
+    "form_key": "normal",
+    "canonical_name": "Armarouge",
+    "name_zh_tw": "紅蓮鎧騎",
+    "aliases": [
+      "紅蓮鎧騎"
+    ]
+  },
+  {
+    "dex_number": 937,
+    "form_key": "normal",
+    "canonical_name": "Ceruledge",
+    "name_zh_tw": "蒼炎刃鬼",
+    "aliases": [
+      "蒼炎刃鬼"
+    ]
+  }
+]

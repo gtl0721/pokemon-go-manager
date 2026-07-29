@@ -1,6 +1,6 @@
 # Pokémon GO Manager
 
-Pokémon GO 收藏管理專案的第一階段 monorepo 骨架。本階段目標是建立可啟動、可測試的 Web 與 Vision Worker，不包含正式收藏功能。
+Pokémon GO 收藏管理專案的 monorepo。Step 1 建立可啟動、可測試的 Web 與 Vision Worker；Step 2 建立本地 Supabase schema 與安全政策，但尚未部署遠端。
 
 ## Monorepo 結構
 
@@ -8,7 +8,7 @@ Pokémon GO 收藏管理專案的第一階段 monorepo 骨架。本階段目標�
 - `services/vision-worker`：FastAPI Vision Worker 骨架
 - `packages/shared-types`：共用 TypeScript 型別
 - `datasets`：資料集保留目錄
-- `supabase`：下一階段使用的空白骨架
+- `supabase`：Schema migrations、RLS、Storage policies、seed 與 SQL tests
 - `docs`、`scripts`、`.github`：文件、自動化與 CI 預留目錄
 
 ## 技術棧
@@ -75,19 +75,28 @@ D:\Python\env2\Scripts\python.exe -m mypy services\vision-worker\app
 - lint、typecheck、test 與 Docker 骨架
 - Placeholder 資料與目錄
 
+## Step 2 已完成範圍
+
+- Supabase schema migrations
+- RLS policies
+- Private Storage bucket policy
+- 30 個 Pokémon forms seed
+- `confirm_recognition_job` confirmation RPC
+
+Step 2 目前只有 repository 內的 SQL 與文件；尚未連結或部署任何遠端 Supabase project。
+
 ## 尚未完成
 
-- Supabase
-- Auth
-- Storage
-- Upload
-- OCR
+- Supabase project credentials 與遠端 migration deployment
+- Auth UI
+- Upload API
+- OCR repository integration
 - OpenCV IV
 - Review UI
-- Collection DB
+- Collection UI
 
 OCR 結果未經人工確認前，禁止直接寫入正式收藏資料。無可靠辨識依據時必須回傳 `null`，不得猜測。
 
 ## 下一階段
 
-Step 2 建議建立 Supabase schema、RLS、Storage 與 seed。
+Step 2 驗收後，Step 3 才開始 Supabase Auth 與 Web client integration。
