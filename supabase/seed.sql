@@ -1,0 +1,1 @@
+-- Step 1 placeholder only. Database tables will be defined in a later phase.

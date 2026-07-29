@@ -1,0 +1,8 @@
+{
+  "profile_id": "iphone-default-v1",
+  "description": "Placeholder ROI profile. Must be calibrated with real screenshots.",
+  "screen_types": {
+    "detail": {},
+    "appraisal": {}
+  }
+}

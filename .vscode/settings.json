@@ -1,0 +1,9 @@
+{
+  "python.defaultInterpreterPath": "D:\\Python\\env2\\Scripts\\python.exe",
+  "python.testing.pytestEnabled": true,
+  "python.testing.pytestArgs": [
+    "services/vision-worker/tests"
+  ],
+  "editor.formatOnSave": true,
+  "typescript.tsdk": "node_modules/typescript/lib"
+}

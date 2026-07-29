@@ -1,0 +1,21 @@
+{
+  "name": "pokemon-go-manager",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.9.0",
+  "scripts": {
+    "dev:web": "pnpm --filter web dev",
+    "build:web": "pnpm --filter web build",
+    "lint:web": "pnpm --filter web lint",
+    "typecheck:web": "pnpm --filter web typecheck",
+    "test:web": "pnpm --filter web test",
+    "dev:worker": "D:\\Python\\env2\\Scripts\\python.exe -m uvicorn app.main:app --reload --app-dir services/vision-worker",
+    "test:worker": "D:\\Python\\env2\\Scripts\\python.exe -m pytest services/vision-worker/tests",
+    "lint:worker": "D:\\Python\\env2\\Scripts\\python.exe -m ruff check services/vision-worker",
+    "format:worker": "D:\\Python\\env2\\Scripts\\python.exe -m ruff format services/vision-worker",
+    "typecheck:worker": "D:\\Python\\env2\\Scripts\\python.exe -m mypy services/vision-worker/app",
+    "lint": "pnpm lint:web && pnpm lint:worker",
+    "typecheck": "pnpm typecheck:web && pnpm typecheck:worker",
+    "test": "pnpm test:web && pnpm test:worker"
+  }
+}
