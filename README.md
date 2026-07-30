@@ -25,6 +25,18 @@ Pokémon GO 收藏管理專案的 monorepo。Step 1 建立可啟動、可測試�
 - Git
 - 專案專用虛擬環境：`D:\Python\env2`
 
+Worker 的 pnpm scripts 不依賴 Windows Python Launcher 或系統預設
+`python`。在 PowerShell 中可為目前終端明確指定 Python 3.11：
+
+```powershell
+$env:POKEMON_GO_WORKER_PYTHON = 'D:\Python\env2\Scripts\python.exe'
+pnpm test:worker
+```
+
+解析順序為 `POKEMON_GO_WORKER_PYTHON`、目前啟用的 `VIRTUAL_ENV`，最後才是
+repository 同層的本機 `env2`。若都不存在，指令會停止，不會靜默改用 Python
+3.9。這是目前 PowerShell process 的環境變數，不需要修改 `.env`。
+
 若尚未啟用 pnpm，可優先使用 Corepack；請勿混用 npm workspace。
 
 ```powershell
