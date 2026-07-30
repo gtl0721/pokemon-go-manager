@@ -1,0 +1,98 @@
+from time import perf_counter
+from typing import Literal
+
+import numpy as np
+import numpy.typing as npt
+
+from app.core.acceptance import RecognitionAcceptancePolicy
+from app.core.preprocessing import iter_variants
+from app.ocr.paddle_engine import OCREngine
+from app.parsers.pokemon import PokemonParser, deduplicate_tokens
+from app.schemas.models import OCRPipelineOutcome, OCRToken, VariantTiming
+
+
+def milliseconds(seconds: float) -> int:
+    return max(0, round(seconds * 1000))
+
+
+def execute_ocr_pipeline(
+    image: npt.NDArray[np.uint8],
+    *,
+    engine: OCREngine,
+    parser: PokemonParser,
+    policy: RecognitionAcceptancePolicy,
+    model_profile: Literal["mobile", "server"],
+    detection_model: str,
+    recognition_model: str,
+    device: Literal["cpu"],
+    engine_init_ms: int,
+) -> OCRPipelineOutcome:
+    accumulated: list[OCRToken] = []
+    timings: list[VariantTiming] = []
+    total_ocr_ms = 0
+    total_preprocess_ms = 0
+    final_result = parser.parse([])
+    final_decision = policy.evaluate(final_result)
+
+    for variant in iter_variants(image):
+        preprocess_ms = milliseconds(variant.preprocessing_seconds)
+        total_preprocess_ms += preprocess_ms
+        ocr_started = perf_counter()
+        current_tokens = engine.recognize(variant)
+        ocr_ms = milliseconds(perf_counter() - ocr_started)
+        total_ocr_ms += ocr_ms
+        accumulated.extend(current_tokens)
+        unique_tokens = deduplicate_tokens(accumulated)
+        final_result = parser.parse(unique_tokens)
+        final_decision = policy.evaluate(final_result)
+        timings.append(
+            VariantTiming(
+                name=variant.key,
+                region=variant.region,
+                shape=(
+                    int(variant.image.shape[0]),
+                    int(variant.image.shape[1]),
+                    int(variant.image.shape[2]),
+                ),
+                preprocess_ms=preprocess_ms,
+                ocr_ms=ocr_ms,
+                box_count=len(current_tokens),
+                parsed_fields=sorted(
+                    {field.field_name for field in final_result.fields}
+                ),
+                missing_fields=final_decision.missing_fields,
+                decision=final_decision.decision,
+                confidence_summary=final_decision.confidence_summary,
+            )
+        )
+        if final_decision.should_stop:
+            break
+
+    if not final_decision.should_stop:
+        final_decision = policy.evaluate(final_result, exhausted=True)
+        timings[-1] = timings[-1].model_copy(
+            update={
+                "missing_fields": final_decision.missing_fields,
+                "decision": final_decision.decision,
+                "confidence_summary": final_decision.confidence_summary,
+            }
+        )
+
+    return OCRPipelineOutcome(
+        result=final_result,
+        decision=final_decision,
+        engine_name=engine.name,
+        engine_version=engine.version,
+        model_profile=model_profile,
+        detection_model=detection_model,
+        recognition_model=recognition_model,
+        device=device,
+        engine_init_ms=engine_init_ms,
+        variants_attempted=len(timings),
+        early_exit=len(timings) < 4 and final_decision.should_stop,
+        early_exit_reason=final_decision.decision,
+        total_ocr_ms=total_ocr_ms,
+        total_preprocess_ms=total_preprocess_ms,
+        token_count=len(deduplicate_tokens(accumulated)),
+        variants=timings,
+    )
