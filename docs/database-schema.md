@@ -150,6 +150,19 @@ stateDiagram-v2
 
 Constraints restrict valid status values. State-transition enforcement remains a server/worker responsibility in Step 2.
 
+## Step 5 queue extensions
+
+Step 5 keeps the same formal job states and adds `max_attempts`,
+`heartbeat_at`, `lease_expires_at`, `next_attempt_at`, engine/pipeline versions,
+bounded output metadata, and job confidence. Existing `locked_by`, `locked_at`,
+`started_at`, and `finished_at` columns are reused for worker identity, claim
+time, first processing time, and terminal time.
+
+Queue writes use service-role-only RPCs with fixed search paths. A claim uses
+`FOR UPDATE SKIP LOCKED`; heartbeat, completion, and failure require the same
+worker and a live lease. Successful OCR writes unconfirmed fields atomically and
+stops at `needs_review`. See [`vision-worker.md`](vision-worker.md).
+
 ## Confirmation transaction
 
 ```mermaid

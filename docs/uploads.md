@@ -46,7 +46,7 @@ never sent to browser code and is not required by this flow.
 
 ## Reserve and finalize lifecycle
 
-`reserve_upload` creates a `pending` upload after validating filename, MIME type,
+`reserve_upload` creates an `uploading` reservation after validating filename, MIME type,
 size, width, height, and pixel count. The reservation returns the database-derived
 bucket and object path to server code so it can issue a signed upload token.
 
@@ -85,7 +85,12 @@ best-effort `beforeunload` warning, and failed uploads provide a clear retry pat
 An interrupted upload can leave either a database reservation without an object or
 an unfinalized object. A future scheduled cleanup job should remove stale
 reservations and their matching private objects after a conservative retention
-window. Step 4 intentionally does not add a background worker.
+window. Step 4 intentionally did not add a background worker. Step 5 now
+processes the queued recognition job with a lease-based worker; see
+`docs/vision-worker.md`.
+
+After Step 5, repeated finalization returns the existing recognition job's actual
+status instead of always reporting `queued`. It still creates at most one job.
 
 ## File restrictions
 

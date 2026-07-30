@@ -108,6 +108,20 @@ Step 4 does not run OCR or create collection data. Architecture, local validatio
 cleanup, and production notes are documented in
 [`docs/uploads.md`](docs/uploads.md).
 
+## Step 5 Vision Worker and OCR Foundation
+
+- PostgreSQL queue claim with `FOR UPDATE SKIP LOCKED`, leases, heartbeat, retry,
+  and stale recovery
+- Private Storage streaming with real image-byte validation
+- Deterministic OpenCV variants and PaddleOCR CPU integration
+- Conservative Pokémon detail parsing with typed token polygons
+- Transactional `recognition_fields` persistence ending at `needs_review`
+- Liveness/readiness/version endpoints and a non-root Python 3.11 Docker image
+
+Step 5 does not include Review UI, automatic confirmation, collection writes, or
+analytics. Architecture, security, test procedure, and current accuracy limits
+are documented in [`docs/vision-worker.md`](docs/vision-worker.md).
+
 ## 尚未完成
 
 - Supabase project credentials 與遠端 migration deployment

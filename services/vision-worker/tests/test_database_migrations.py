@@ -11,6 +11,7 @@ EXPECTED_MIGRATIONS = [
     "20260730000500_storage_bucket_and_policies.sql",
     "20260730000600_confirm_recognition_rpc.sql",
     "20260730000700_upload_foundation.sql",
+    "20260730000800_vision_worker_foundation.sql",
 ]
 PUBLIC_TABLES = {
     "profiles",
@@ -26,8 +27,7 @@ PUBLIC_TABLES = {
 
 def load_migrations() -> dict[str, str]:
     return {
-        path.name: path.read_text(encoding="utf-8")
-        for path in sorted(MIGRATIONS_DIR.glob("*.sql"))
+        path.name: path.read_text(encoding="utf-8") for path in sorted(MIGRATIONS_DIR.glob("*.sql"))
     }
 
 
@@ -48,12 +48,10 @@ def test_migration_order_and_basic_structure() -> None:
 
 def test_schema_objects_and_rls_coverage() -> None:
     sql = combined_sql()
-    created_tables = set(
-        re.findall(r"create table public\.([a-z_]+)", sql, flags=re.IGNORECASE)
-    )
+    created_tables = set(re.findall(r"create table public\.([a-z_]+)", sql, flags=re.IGNORECASE))
 
     assert created_tables == PUBLIC_TABLES
-    assert len(re.findall(r"create (?:unique )?index ", sql, flags=re.IGNORECASE)) == 22
+    assert len(re.findall(r"create (?:unique )?index ", sql, flags=re.IGNORECASE)) == 24
     assert len(re.findall(r"create trigger ", sql, flags=re.IGNORECASE)) == 9
     assert len(re.findall(r"create policy ", sql, flags=re.IGNORECASE)) == 21
 
@@ -68,7 +66,7 @@ def test_security_definer_and_rpc_guards() -> None:
         section for section in function_sections if "security definer" in section
     ]
 
-    assert len(security_definer_sections) == 6
+    assert len(security_definer_sections) == 12
     for section in security_definer_sections:
         assert "set search_path =" in section.split("as $$", maxsplit=1)[0]
 
@@ -93,11 +91,8 @@ def test_rls_and_storage_are_not_overly_permissive() -> None:
 
     assert "'pokemon-screenshots'" in sql
     assert '"public" = excluded."public"' in sql
-    assert 'file_size_limit = 10485760' in sql
-    assert (
-        "allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp']::text[]"
-        in sql
-    )
+    assert "file_size_limit = 10485760" in sql
+    assert "allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp']::text[]" in sql
     assert sql.count("(storage.foldername(name))[1] = (select auth.uid())::text") == 5
 
 
@@ -118,7 +113,6 @@ def test_no_secrets_or_destructive_schema_statements() -> None:
     reviewed_sql = f"{sql}\n{seed_sql}".lower()
 
     forbidden_patterns = [
-        r"\bservice_role\b",
         r"\bdrop\s+table\b",
         r"\bdrop\s+schema\b",
         r"\btruncate\s+table\b",
@@ -127,3 +121,49 @@ def test_no_secrets_or_destructive_schema_statements() -> None:
 
     for pattern in forbidden_patterns:
         assert re.search(pattern, reviewed_sql, flags=re.IGNORECASE) is None
+
+
+def test_worker_rpcs_are_service_role_only() -> None:
+    sql = load_migrations()["20260730000800_vision_worker_foundation.sql"].lower()
+    rpc_names = (
+        "claim_recognition_job",
+        "heartbeat_recognition_job",
+        "complete_recognition_job",
+        "fail_recognition_job",
+        "requeue_stale_recognition_jobs",
+    )
+
+    assert "for update of job skip locked" in sql
+    assert "lease_expires_at" in sql
+    assert "status = 'needs_review'" in sql
+    assert "status = 'confirmed'" not in sql
+    for name in rpc_names:
+        assert f"public.{name}" in sql
+    assert sql.count("to service_role;") == 5
+    assert sql.count("from public, anon, authenticated;") >= 5
+
+
+def test_worker_completion_rpc_restricts_extraction_scope() -> None:
+    sql = load_migrations()["20260730000800_vision_worker_foundation.sql"].lower()
+    completion = sql.split(
+        "create or replace function public.complete_recognition_job", maxsplit=1
+    )[1].split("create or replace function public.fail_recognition_job", maxsplit=1)[0]
+
+    for allowed in (
+        "displayed_name",
+        "pokemon_species_name",
+        "cp",
+        "hp_current",
+        "hp_max",
+    ):
+        assert f"'{allowed}'" in completion
+
+    for forbidden in (
+        "weight_kg",
+        "height_m",
+        "fast_move",
+        "charged_move_1",
+        "charged_move_2",
+        "level",
+    ):
+        assert f"'{forbidden}'" not in completion

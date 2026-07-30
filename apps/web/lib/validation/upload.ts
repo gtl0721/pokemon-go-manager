@@ -90,9 +90,22 @@ export const uploadReservationSchema = z.object({
 export const uploadFinalizeResultSchema = z.object({
   idempotent: z.boolean(),
   job_id: z.uuid(),
-  job_status: z.literal("queued"),
+  job_status: z.enum([
+    "queued",
+    "processing",
+    "needs_review",
+    "confirmed",
+    "failed",
+  ]),
   upload_id: z.uuid(),
-  upload_status: z.enum(["uploaded", "queued"]),
+  upload_status: z.enum([
+    "uploaded",
+    "queued",
+    "processing",
+    "needs_review",
+    "confirmed",
+    "failed",
+  ]),
 });
 
 export type UploadMetadataInput = z.infer<typeof uploadMetadataSchema>;

@@ -23,6 +23,13 @@ export type RecognitionJobStatus =
   | "confirmed"
   | "failed";
 
+export type VisionRecognitionFieldName =
+  | "displayed_name"
+  | "pokemon_species_name"
+  | "cp"
+  | "hp_current"
+  | "hp_max";
+
 export interface UploadReservation {
   bucket: "pokemon-screenshots";
   storage_path: string;
@@ -33,9 +40,15 @@ export interface UploadReservation {
 export interface UploadFinalizeResult {
   idempotent: boolean;
   job_id: string;
-  job_status: "queued";
+  job_status: RecognitionJobStatus;
   upload_id: string;
-  upload_status: "uploaded" | "queued";
+  upload_status:
+    | "uploaded"
+    | "queued"
+    | "processing"
+    | "needs_review"
+    | "confirmed"
+    | "failed";
 }
 
 export interface UploadListItem {

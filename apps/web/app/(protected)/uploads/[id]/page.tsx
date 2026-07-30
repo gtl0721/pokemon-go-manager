@@ -82,7 +82,8 @@ export default async function UploadDetailPage({ params }: UploadDetailPageProps
             <Alert variant="error">上傳未完成，請返回上傳頁重新嘗試。</Alert>
           ) : null}
           <p className="text-slate-500">
-            OCR、辨識結果與 Review UI 尚未在 Step 4 實作。
+            OCR Worker 會在背景處理圖片；辨識成功後狀態會變成等待確認。
+            Review UI 將在後續 Step 實作。
           </p>
         </CardContent>
       </Card>

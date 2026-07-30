@@ -144,6 +144,31 @@ describe("finalizeUpload", () => {
   });
 
   it.each([
+    ["processing", "processing"],
+    ["needs_review", "needs_review"],
+  ] as const)(
+    "accepts actual %s status from an idempotent finalize",
+    async (jobStatus, uploadStatus) => {
+      mocks.rpc.mockResolvedValue({
+        data: {
+          idempotent: true,
+          job_id: jobId,
+          job_status: jobStatus,
+          upload_id: uploadId,
+          upload_status: uploadStatus,
+        },
+        error: null,
+      });
+
+      await expect(finalizeUpload(uploadId)).resolves.toMatchObject({
+        idempotent: true,
+        jobId,
+        success: true,
+      });
+    },
+  );
+
+  it.each([
     ["upload_object_missing", "object_missing"],
     ["upload_permission_denied", "permission_denied"],
   ])("sanitizes finalize failure %s", async (message, code) => {
