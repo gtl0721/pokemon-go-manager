@@ -95,6 +95,19 @@ Step 2 目前只有 repository 內的 SQL 與文件；尚未連結或部署任�
 環境設定、local Auth 測試與 production callback 說明請參閱
 [`docs/authentication.md`](docs/authentication.md)。
 
+## Step 4 Upload Foundation
+
+- Local email confirmation and PKCE callback validation through Mailpit
+- Private direct-to-Supabase-Storage screenshot uploads
+- Database-owned reservations, idempotent finalization, and one queued recognition
+  job per completed upload
+- Protected `/uploads`, `/uploads/new`, and `/uploads/[id]` routes
+- JPEG, PNG, and WebP validation with a 10 MB limit and dimension safeguards
+
+Step 4 does not run OCR or create collection data. Architecture, local validation,
+cleanup, and production notes are documented in
+[`docs/uploads.md`](docs/uploads.md).
+
 ## 尚未完成
 
 - Supabase project credentials 與遠端 migration deployment

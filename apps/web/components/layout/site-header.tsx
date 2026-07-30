@@ -23,6 +23,12 @@ export function SiteHeader({ userEmail }: SiteHeaderProps) {
             >
               Dashboard
             </Link>
+            <Link
+              className="text-sm font-semibold text-indigo-700 hover:text-indigo-900"
+              href="/uploads"
+            >
+              上傳紀錄
+            </Link>
             <UserMenu email={userEmail} />
           </div>
         ) : (

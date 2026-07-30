@@ -10,6 +10,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@pokemon-go-manager/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
       '@supabase/ssr':
         specifier: ^0.12.4
         version: 0.12.4(@supabase/supabase-js@2.111.0)

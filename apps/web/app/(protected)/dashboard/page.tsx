@@ -1,19 +1,23 @@
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 const FUTURE_FEATURES = [
   {
     description: "從 iPhone 截圖建立待確認資料。",
+    href: "/uploads/new",
     title: "上傳 Pokémon 截圖",
   },
   {
     description: "查看辨識流程與歷史結果。",
+    href: "/uploads",
     title: "辨識紀錄",
   },
   {
     description: "整理已確認的 Pokémon 資料。",
+    href: null,
     title: "我的收藏",
   },
 ];
@@ -71,7 +75,13 @@ export default async function DashboardPage() {
                   {feature.description}
                 </p>
                 <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                  功能將於後續步驟實作
+                  {feature.href ? (
+                    <Link className="text-indigo-700 hover:text-indigo-900" href={feature.href}>
+                      開啟功能
+                    </Link>
+                  ) : (
+                    "功能將於後續步驟實作"
+                  )}
                 </p>
               </CardContent>
             </Card>

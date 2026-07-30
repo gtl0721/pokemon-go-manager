@@ -621,8 +621,8 @@ select is(
     from storage.buckets
     where id = 'pokemon-screenshots'
   ),
-  15728640::bigint,
-  'pokemon-screenshots bucket has a 15 MiB size limit'
+  10485760::bigint,
+  'pokemon-screenshots bucket has a 10 MiB size limit'
 );
 select results_eq(
   $test$

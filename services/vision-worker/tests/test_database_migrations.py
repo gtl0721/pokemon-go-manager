@@ -10,6 +10,7 @@ EXPECTED_MIGRATIONS = [
     "20260730000400_row_level_security.sql",
     "20260730000500_storage_bucket_and_policies.sql",
     "20260730000600_confirm_recognition_rpc.sql",
+    "20260730000700_upload_foundation.sql",
 ]
 PUBLIC_TABLES = {
     "profiles",
@@ -52,8 +53,8 @@ def test_schema_objects_and_rls_coverage() -> None:
     )
 
     assert created_tables == PUBLIC_TABLES
-    assert len(re.findall(r"create (?:unique )?index ", sql, flags=re.IGNORECASE)) == 21
-    assert len(re.findall(r"create trigger ", sql, flags=re.IGNORECASE)) == 8
+    assert len(re.findall(r"create (?:unique )?index ", sql, flags=re.IGNORECASE)) == 22
+    assert len(re.findall(r"create trigger ", sql, flags=re.IGNORECASE)) == 9
     assert len(re.findall(r"create policy ", sql, flags=re.IGNORECASE)) == 21
 
     for table in PUBLIC_TABLES:
@@ -67,7 +68,7 @@ def test_security_definer_and_rpc_guards() -> None:
         section for section in function_sections if "security definer" in section
     ]
 
-    assert len(security_definer_sections) == 2
+    assert len(security_definer_sections) == 6
     for section in security_definer_sections:
         assert "set search_path =" in section.split("as $$", maxsplit=1)[0]
 
@@ -92,7 +93,11 @@ def test_rls_and_storage_are_not_overly_permissive() -> None:
 
     assert "'pokemon-screenshots'" in sql
     assert '"public" = excluded."public"' in sql
-    assert "\n  false,\n  15728640," in sql
+    assert 'file_size_limit = 10485760' in sql
+    assert (
+        "allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp']::text[]"
+        in sql
+    )
     assert sql.count("(storage.foldername(name))[1] = (select auth.uid())::text") == 5
 
 

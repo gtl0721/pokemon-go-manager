@@ -217,3 +217,21 @@ pnpm --filter web build
 - [Supabase Server-Side Auth](https://supabase.com/docs/guides/auth/server-side)
 - [Supabase SSR client](https://supabase.com/docs/guides/auth/server-side/creating-a-client)
 - [Next.js Proxy](https://nextjs.org/docs/app/api-reference/file-conventions/proxy)
+
+## Step 4 local confirmation configuration
+
+`supabase/config.toml` enables email confirmation for local signup and allowlists
+the application callback and reset-password URLs. New accounts cannot log in
+until their Mailpit confirmation link completes the PKCE callback.
+
+```text
+Site URL: http://localhost:3000
+Callback: http://localhost:3000/auth/callback
+Reset:    http://localhost:3000/reset-password
+Mailpit:  http://127.0.0.1:54324
+```
+
+The existing recovery callback remains valid after confirmation was enabled.
+Production deployments must replace these localhost values in Supabase Auth URL
+configuration and use a real SMTP provider. Upload-specific behavior is
+documented in [`docs/uploads.md`](uploads.md).

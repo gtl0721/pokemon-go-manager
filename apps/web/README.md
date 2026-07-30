@@ -25,5 +25,16 @@ pnpm --filter web test
 pnpm --filter web build
 ```
 
+## Screenshot upload
+
+Authenticated and email-confirmed users can upload JPEG, PNG, or WebP screenshots
+from `/uploads/new`. The browser sends bytes directly to the private Supabase
+Storage bucket using a single-object signed upload token. Next.js reserves and
+finalizes the upload; PostgreSQL creates one queued recognition job. OCR and
+review features are intentionally outside Step 4.
+
+See [`docs/uploads.md`](../../docs/uploads.md) for limits, security boundaries,
+local Mailpit testing, cleanup, and production configuration.
+
 完整 Auth 架構、callback、local/production 設定與安全決策請參閱
 [`docs/authentication.md`](../../docs/authentication.md)。
