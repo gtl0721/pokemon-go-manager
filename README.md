@@ -144,17 +144,26 @@ are documented in [`docs/vision-worker.md`](docs/vision-worker.md).
 The workflow and security boundaries are documented in
 [`docs/review-workflow.md`](docs/review-workflow.md).
 
+## Fixed-layout Detail + Appraisal recognition
+
+- Species and caught date/location from the bottom caught-summary text
+- Full nickname preservation from the upper name line
+- OpenCV Appraisal bars with derived IV percentage and stars
+- Power-up arc evidence plus CP/HP/IV/CPM Level validation
+- Evidence-based gender, Favorite, and Lucky results with nullable status
+  fallbacks
+- Extended Review UI and server-side confirmation mapping
+
+Architecture, evidence rules, data provenance, sample runner, and current
+limitations are documented in
+[`docs/screenshot-recognition.md`](docs/screenshot-recognition.md).
+
 ## 尚未完成
 
 - Supabase project credentials 與遠端 migration deployment
-- Upload API
-- OCR repository integration
-- OpenCV IV
-- Review UI
-- Collection UI
+- Reviewed species base stats beyond the initial supported subset
+- Reviewed move master and species-filtered move selection
+- Reliable Shiny, Shadow, Purified, and Best Buddy icon detectors
+- Collection browsing/editing UI
 
 OCR 結果未經人工確認前，禁止直接寫入正式收藏資料。無可靠辨識依據時必須回傳 `null`，不得猜測。
-
-## 下一階段
-
-Step 3 驗收後，Step 4 才開始 Screenshot Upload 與 Storage API integration。

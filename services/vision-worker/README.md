@@ -52,3 +52,7 @@ D:\Python\env2\Scripts\python.exe -m mypy services\vision-worker\app
 
 See [the full runtime design](../../docs/vision-worker.md) for lazy variants,
 acceptance policy, timeout behavior, and metadata.
+
+Fixed-layout Detail + Appraisal parsing, geometry evidence, Level domain
+validation, and the read-only sample runner are documented in
+[the screenshot recognition design](../../docs/screenshot-recognition.md).
