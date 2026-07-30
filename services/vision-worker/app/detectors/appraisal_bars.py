@@ -9,7 +9,12 @@ import numpy.typing as npt
 
 from app.schemas.models import ParseResult, RecognitionField
 
-_BAR_NAMES = ("attack_iv", "defense_iv", "hp_iv")
+AppraisalFieldName = Literal["attack_iv", "defense_iv", "hp_iv"]
+_BAR_NAMES: tuple[AppraisalFieldName, ...] = (
+    "attack_iv",
+    "defense_iv",
+    "hp_iv",
+)
 _BAR_Y_BANDS = ((0.755, 0.795), (0.800, 0.840), (0.845, 0.885))
 _BAR_X_START = 0.118
 _BAR_X_END = 0.466
@@ -17,7 +22,6 @@ _SEARCH_X_START = 0.100
 _SEARCH_X_END = 0.490
 _MIN_CHANNEL_SPREAD = 35
 _MIN_CHANNEL_VALUE = 120
-AppraisalFieldName = Literal["attack_iv", "defense_iv", "hp_iv"]
 
 
 @dataclass(frozen=True)

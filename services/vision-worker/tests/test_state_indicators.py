@@ -47,18 +47,16 @@ def test_female_and_solid_favorite_are_positive_evidence() -> None:
         color,
         7,
     )
+    star_center = (round(width * 0.90), round(height * 0.075))
     star = np.array(
         [
-            [round(width * 0.90), round(height * 0.055)],
-            [round(width * 0.91), round(height * 0.085)],
-            [round(width * 0.945), round(height * 0.085)],
-            [round(width * 0.917), round(height * 0.103)],
-            [round(width * 0.928), round(height * 0.13)],
-            [round(width * 0.90), round(height * 0.112)],
-            [round(width * 0.872), round(height * 0.13)],
-            [round(width * 0.883), round(height * 0.103)],
-            [round(width * 0.855), round(height * 0.085)],
-            [round(width * 0.89), round(height * 0.085)],
+            [
+                round(star_center[0] + (48 if index % 2 == 0 else 22) * np.cos(angle)),
+                round(star_center[1] + (48 if index % 2 == 0 else 22) * np.sin(angle)),
+            ]
+            for index, angle in enumerate(
+                np.linspace(-np.pi / 2, 3 * np.pi / 2, 10, endpoint=False)
+            )
         ],
         dtype=np.int32,
     )
