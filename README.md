@@ -118,9 +118,19 @@ cleanup, and production notes are documented in
 - Transactional `recognition_fields` persistence ending at `needs_review`
 - Liveness/readiness/version endpoints and a non-root Python 3.11 Docker image
 
-Step 5 does not include Review UI, automatic confirmation, collection writes, or
+Step 5 does not include automatic confirmation, collection writes, or
 analytics. Architecture, security, test procedure, and current accuracy limits
 are documented in [`docs/vision-worker.md`](docs/vision-worker.md).
+
+## OCR Review UI
+
+- Owner-scoped `needs_review` list and detail pages
+- Five-minute signed URLs for screenshots in private Storage
+- Nullable correction form backed by the existing Pokémon species catalog
+- Server-side confirmation through the existing `confirm_recognition_job` RPC
+
+The workflow and security boundaries are documented in
+[`docs/review-workflow.md`](docs/review-workflow.md).
 
 ## 尚未完成
 
