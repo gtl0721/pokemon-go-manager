@@ -89,6 +89,33 @@ export function ReviewForm({
     [item, species],
   );
   const [speciesQuery, setSpeciesQuery] = useState(defaults.speciesQuery);
+  const [attackIv, setAttackIv] = useState(defaults.attackIv);
+  const [defenseIv, setDefenseIv] = useState(defaults.defenseIv);
+  const [hpIv, setHpIv] = useState(defaults.hpIv);
+  const derivedAppraisal = useMemo(() => {
+    const values = [attackIv, defenseIv, hpIv].map(Number);
+    if (
+      values.some(
+        (value) => !Number.isInteger(value) || value < 0 || value > 15,
+      )
+    ) {
+      return { percentage: "", stars: "" };
+    }
+    const total = values.reduce((sum, value) => sum + value, 0);
+    return {
+      percentage: ((total / 45) * 100).toFixed(2),
+      stars:
+        total === 45
+          ? "4"
+          : total >= 37
+            ? "3"
+            : total >= 30
+              ? "2"
+              : total >= 23
+                ? "1"
+                : "0",
+    };
+  }, [attackIv, defenseIv, hpIv]);
   const [state, formAction, pending] = useActionState<
     ReviewActionState,
     FormData
@@ -239,6 +266,127 @@ export function ReviewForm({
 
           <fieldset>
             <legend className="text-sm font-bold text-slate-900">
+              Level 與個體值
+            </legend>
+            <p className="mt-1 text-xs leading-5 text-slate-500">
+              IV 來自長條幾何；百分比與星等會由三項 IV 重新推導，不接受任意值。
+            </p>
+            <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <FormField
+                error={state.fieldErrors?.estimatedLevel}
+                htmlFor="estimatedLevel"
+                label="Level"
+              >
+                <Input
+                  defaultValue={defaults.estimatedLevel}
+                  id="estimatedLevel"
+                  max={50}
+                  min={1}
+                  name="estimatedLevel"
+                  placeholder="未知"
+                  step={0.5}
+                  type="number"
+                />
+                <FieldConfidence
+                  fieldName="estimated_level"
+                  fields={item.fields}
+                />
+                {defaults.levelConfidence ? (
+                  <p className="text-xs text-slate-500">
+                    Level confidence：
+                    {Math.round(Number(defaults.levelConfidence) * 100)}%
+                  </p>
+                ) : null}
+              </FormField>
+              <FormField
+                error={state.fieldErrors?.gender}
+                htmlFor="gender"
+                label="性別"
+              >
+                <select
+                  className={selectClassName}
+                  defaultValue={defaults.gender}
+                  id="gender"
+                  name="gender"
+                >
+                  <option value="unknown">未知</option>
+                  <option value="male">雄性</option>
+                  <option value="female">雌性</option>
+                  <option value="genderless">無性別（僅可靠物種）</option>
+                </select>
+                <FieldConfidence fieldName="gender" fields={item.fields} />
+              </FormField>
+              {(
+                [
+                  ["attackIv", "攻擊 IV", "attack_iv", attackIv, setAttackIv],
+                  [
+                    "defenseIv",
+                    "防禦 IV",
+                    "defense_iv",
+                    defenseIv,
+                    setDefenseIv,
+                  ],
+                  ["hpIv", "HP IV", "hp_iv", hpIv, setHpIv],
+                ] as const
+              ).map(([name, label, fieldName, value, setValue]) => (
+                <FormField
+                  error={state.fieldErrors?.[name]}
+                  htmlFor={name}
+                  key={name}
+                  label={label}
+                >
+                  <Input
+                    id={name}
+                    max={15}
+                    min={0}
+                    name={name}
+                    onChange={(event) => setValue(event.target.value)}
+                    placeholder="未知"
+                    step={1}
+                    type="number"
+                    value={value}
+                  />
+                  <FieldConfidence
+                    fieldName={fieldName}
+                    fields={item.fields}
+                  />
+                </FormField>
+              ))}
+              <FormField htmlFor="ivPercentage" label="IV Percentage">
+                <Input
+                  id="ivPercentage"
+                  readOnly
+                  value={
+                    derivedAppraisal.percentage
+                      ? `${derivedAppraisal.percentage}%`
+                      : ""
+                  }
+                />
+                <FieldConfidence
+                  fieldName="iv_percentage"
+                  fields={item.fields}
+                />
+              </FormField>
+              <FormField htmlFor="appraisalStars" label="Appraisal Stars">
+                <Input
+                  id="appraisalStars"
+                  readOnly
+                  value={
+                    derivedAppraisal.stars
+                      ? `${derivedAppraisal.stars}★`
+                      : ""
+                  }
+                />
+                <FieldConfidence
+                  fieldName="appraisal_stars"
+                  fields={item.fields}
+                />
+              </FormField>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="text-sm font-bold text-slate-900">
               畫面狀態
             </legend>
             <p className="mt-1 text-xs leading-5 text-slate-500">
@@ -256,6 +404,91 @@ export function ReviewForm({
                   name={field.name}
                 />
               ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="text-sm font-bold text-slate-900">
+              捕捉資訊
+            </legend>
+            <div className="mt-4 grid gap-5 sm:grid-cols-2">
+              <FormField
+                error={state.fieldErrors?.caughtDate}
+                htmlFor="caughtDate"
+                label="捕捉日期"
+              >
+                <Input
+                  defaultValue={defaults.caughtDate}
+                  id="caughtDate"
+                  name="caughtDate"
+                  type="date"
+                />
+                <FieldConfidence
+                  fieldName="caught_date"
+                  fields={item.fields}
+                />
+              </FormField>
+              <FormField
+                error={state.fieldErrors?.caughtLocationRaw}
+                htmlFor="caughtLocationRaw"
+                label="捕捉地點原文"
+              >
+                <Input
+                  defaultValue={defaults.caughtLocationRaw}
+                  id="caughtLocationRaw"
+                  maxLength={500}
+                  name="caughtLocationRaw"
+                />
+                <FieldConfidence
+                  fieldName="caught_location_raw"
+                  fields={item.fields}
+                />
+              </FormField>
+              {(
+                [
+                  ["caughtCountry", "國家／地區", defaults.caughtCountry],
+                  ["caughtCity", "城市", defaults.caughtCity],
+                  ["caughtDistrict", "行政區", defaults.caughtDistrict],
+                ] as const
+              ).map(([name, label, value]) => (
+                <FormField
+                  error={state.fieldErrors?.[name]}
+                  htmlFor={name}
+                  key={name}
+                  label={label}
+                >
+                  <Input
+                    defaultValue={value}
+                    id={name}
+                    maxLength={100}
+                    name={name}
+                  />
+                </FormField>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="text-sm font-bold text-slate-900">
+              招式（由使用者選擇）
+            </legend>
+            <p className="mt-1 text-xs leading-5 text-slate-500">
+              現有 schema 尚無經審核的 move master；本次不建立假資料，招式保持
+              nullable，也不由 OCR 填入。
+            </p>
+            <div className="mt-4 grid gap-5 sm:grid-cols-3">
+              {["Fast Move", "Charged Move 1", "Charged Move 2"].map(
+                (label) => (
+                  <select
+                    aria-label={label}
+                    className={selectClassName}
+                    disabled
+                    key={label}
+                  >
+                    <option>待 move master 建立後選擇</option>
+                  </select>
+                ),
+              )}
             </div>
           </fieldset>
 

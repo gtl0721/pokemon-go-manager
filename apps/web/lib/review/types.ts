@@ -4,6 +4,19 @@ export const REVIEW_FIELD_NAMES = [
   "cp",
   "hp_current",
   "hp_max",
+  "estimated_level",
+  "level_confidence",
+  "gender",
+  "attack_iv",
+  "defense_iv",
+  "hp_iv",
+  "iv_percentage",
+  "appraisal_stars",
+  "caught_date",
+  "caught_location_raw",
+  "caught_country",
+  "caught_city",
+  "caught_district",
   "is_shiny",
   "is_lucky",
   "is_shadow",
@@ -81,9 +94,20 @@ export type PokemonSpeciesOption = {
 };
 
 export type ReviewFormDefaults = {
+  appraisalStars: string;
+  attackIv: string;
+  caughtCity: string;
+  caughtCountry: string;
+  caughtDate: string;
+  caughtDistrict: string;
+  caughtLocationRaw: string;
   cp: string;
+  defenseIv: string;
   displayedName: string;
+  estimatedLevel: string;
+  gender: "male" | "female" | "genderless" | "unknown";
   hpCurrent: string;
+  hpIv: string;
   hpMax: string;
   isBestBuddy: ReviewBooleanValue;
   isFavorite: ReviewBooleanValue;
@@ -91,6 +115,8 @@ export type ReviewFormDefaults = {
   isPurified: ReviewBooleanValue;
   isShadow: ReviewBooleanValue;
   isShiny: ReviewBooleanValue;
+  ivPercentage: string;
+  levelConfidence: string;
   speciesId: string;
   speciesQuery: string;
 };

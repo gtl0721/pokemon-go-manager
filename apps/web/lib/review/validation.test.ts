@@ -2,10 +2,20 @@ import { describe, expect, it } from "vitest";
 import { reviewConfirmationSchema } from "./validation";
 
 const valid = {
+  attackIv: "14",
+  caughtCity: "高雄市",
+  caughtCountry: "台灣",
+  caughtDate: "2019-01-03",
+  caughtDistrict: "旗津區",
+  caughtLocationRaw: "台灣，高雄市旗津區附近",
   cp: "3274",
+  defenseIv: "15",
   displayedName: "5G",
   hpCurrent: "175",
+  hpIv: "15",
   hpMax: "175",
+  estimatedLevel: "30",
+  gender: "female",
   isBestBuddy: "unknown",
   isFavorite: "false",
   isLucky: "unknown",
@@ -21,16 +31,23 @@ describe("review confirmation validation", () => {
     const parsed = reviewConfirmationSchema.parse({
       ...valid,
       cp: "",
+      attackIv: "",
+      defenseIv: "",
+      estimatedLevel: "",
       displayedName: "",
       hpCurrent: "",
       hpMax: "",
+      hpIv: "",
     });
 
     expect(parsed).toMatchObject({
       cp: null,
+      attackIv: null,
+      defenseIv: null,
       displayedName: null,
       hpCurrent: null,
       hpMax: null,
+      hpIv: null,
       isShiny: "unknown",
     });
   });

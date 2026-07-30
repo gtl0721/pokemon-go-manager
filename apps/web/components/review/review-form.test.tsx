@@ -17,8 +17,8 @@ const item: ReviewItem = {
       extractionMethod: "paddleocr_displayed_text",
       fieldName: "displayed_name",
       isConfirmed: false,
-      normalizedValue: "5G",
-      rawText: "5G",
+      normalizedValue: "基糕14151598",
+      rawText: "基糕14151598",
     },
     {
       confidence: 0.922,
@@ -35,6 +35,32 @@ const item: ReviewItem = {
       isConfirmed: false,
       normalizedValue: 175,
       rawText: "175/175HP",
+    },
+    ...(["attack_iv", "defense_iv", "hp_iv"] as const).map(
+      (fieldName, index) => ({
+        confidence: 0.98,
+        extractionMethod: "bar_geometry",
+        fieldName,
+        isConfirmed: false,
+        normalizedValue: [14, 15, 15][index],
+        rawText: null,
+      }),
+    ),
+    {
+      confidence: 0.98,
+      extractionMethod: "derived",
+      fieldName: "estimated_level",
+      isConfirmed: false,
+      normalizedValue: 30,
+      rawText: null,
+    },
+    {
+      confidence: 0.76,
+      extractionMethod: "icon_detection",
+      fieldName: "gender",
+      isConfirmed: false,
+      normalizedValue: "female",
+      rawText: null,
     },
     {
       confidence: 0.9898,
@@ -89,11 +115,20 @@ describe("ReviewForm", () => {
   it("uses OCR scalar defaults while keeping missing species and booleans unknown", () => {
     const { container } = render(<ReviewForm item={item} species={species} />);
 
-    expect(screen.getByLabelText("畫面名稱／暱稱")).toHaveValue("5G");
+    expect(screen.getByLabelText("畫面名稱／暱稱")).toHaveValue(
+      "基糕14151598",
+    );
     expect(screen.getByLabelText("CP")).toHaveValue(3274);
     expect(screen.getByLabelText("目前 HP")).toHaveValue(175);
     expect(screen.getByLabelText("最大 HP")).toHaveValue(175);
     expect(screen.getByLabelText("異色")).toHaveValue("unknown");
+    expect(screen.getByLabelText("攻擊 IV")).toHaveValue(14);
+    expect(screen.getByLabelText("防禦 IV")).toHaveValue(15);
+    expect(screen.getByLabelText("HP IV")).toHaveValue(15);
+    expect(screen.getByLabelText("IV Percentage")).toHaveValue("97.78%");
+    expect(screen.getByLabelText("Appraisal Stars")).toHaveValue("3★");
+    expect(screen.getByLabelText("Level")).toHaveValue(30);
+    expect(screen.getByLabelText("性別")).toHaveValue("female");
     expect(screen.getByLabelText(/^正式物種/)).toHaveValue("");
     expect(
       screen.getByText(/OCR 未能可靠確認物種/),

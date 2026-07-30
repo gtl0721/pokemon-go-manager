@@ -341,20 +341,79 @@ export function mapRecognitionFieldsToForm(
   );
   const selectedSpecies = findSpeciesDefault(item.fields, species);
   return {
+    appraisalStars:
+      getNumericFieldValue(item.fields, "appraisal_stars")?.toString() ?? "",
+    attackIv: getNumericFieldValue(item.fields, "attack_iv")?.toString() ?? "",
+    caughtCity:
+      String(
+        getNormalizedScalar(
+          item.fields.find((field) => field.fieldName === "caught_city")
+            ?.normalizedValue,
+        ) ?? "",
+      ),
+    caughtCountry:
+      String(
+        getNormalizedScalar(
+          item.fields.find((field) => field.fieldName === "caught_country")
+            ?.normalizedValue,
+        ) ?? "",
+      ),
+    caughtDate:
+      String(
+        getNormalizedScalar(
+          item.fields.find((field) => field.fieldName === "caught_date")
+            ?.normalizedValue,
+        ) ?? "",
+      ),
+    caughtDistrict:
+      String(
+        getNormalizedScalar(
+          item.fields.find((field) => field.fieldName === "caught_district")
+            ?.normalizedValue,
+        ) ?? "",
+      ),
+    caughtLocationRaw:
+      String(
+        getNormalizedScalar(
+          item.fields.find(
+            (field) => field.fieldName === "caught_location_raw",
+          )?.normalizedValue,
+        ) ?? "",
+      ),
     cp: getNumericFieldValue(item.fields, "cp")?.toString() ?? "",
+    defenseIv:
+      getNumericFieldValue(item.fields, "defense_iv")?.toString() ?? "",
     displayedName:
       typeof displayed === "string"
         ? displayed
         : displayedField?.rawText?.trim() ?? "",
+    estimatedLevel:
+      getNumericFieldValue(item.fields, "estimated_level")?.toString() ?? "",
+    gender: (() => {
+      const value = getNormalizedScalar(
+        item.fields.find((field) => field.fieldName === "gender")
+          ?.normalizedValue,
+      );
+      return value === "male" ||
+        value === "female" ||
+        value === "genderless"
+        ? value
+        : "unknown";
+    })(),
     hpCurrent:
       getNumericFieldValue(item.fields, "hp_current")?.toString() ?? "",
     hpMax: getNumericFieldValue(item.fields, "hp_max")?.toString() ?? "",
+    hpIv: getNumericFieldValue(item.fields, "hp_iv")?.toString() ?? "",
     isBestBuddy: getBooleanFieldValue(item.fields, "is_best_buddy"),
     isFavorite: getBooleanFieldValue(item.fields, "is_favorite"),
     isLucky: getBooleanFieldValue(item.fields, "is_lucky"),
     isPurified: getBooleanFieldValue(item.fields, "is_purified"),
     isShadow: getBooleanFieldValue(item.fields, "is_shadow"),
     isShiny: getBooleanFieldValue(item.fields, "is_shiny"),
+    ivPercentage:
+      getNumericFieldValue(item.fields, "iv_percentage")?.toString() ?? "",
+    levelConfidence:
+      getNumericFieldValue(item.fields, "level_confidence")?.toString() ?? "",
     speciesId: selectedSpecies?.id.toString() ?? "",
     speciesQuery: selectedSpecies?.label ?? "",
   };

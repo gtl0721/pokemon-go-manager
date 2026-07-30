@@ -36,6 +36,16 @@ function validForm(): FormData {
   form.set("cp", "3274");
   form.set("hpCurrent", "175");
   form.set("hpMax", "175");
+  form.set("attackIv", "14");
+  form.set("defenseIv", "15");
+  form.set("hpIv", "15");
+  form.set("estimatedLevel", "30");
+  form.set("gender", "female");
+  form.set("caughtDate", "2019-01-03");
+  form.set("caughtLocationRaw", "台灣，高雄市旗津區附近");
+  form.set("caughtCountry", "台灣");
+  form.set("caughtCity", "高雄市");
+  form.set("caughtDistrict", "旗津區");
   form.set("isShiny", "true");
   form.set("isLucky", "unknown");
   form.set("isShadow", "false");
@@ -61,9 +71,19 @@ describe("confirmRecognition", () => {
 
     expect(mocks.rpc).toHaveBeenCalledWith("confirm_recognition_job", {
       p_confirmed_fields: {
+        attack_iv: 14,
+        caught_city: "高雄市",
+        caught_country: "台灣",
+        caught_date: "2019-01-03",
+        caught_district: "旗津區",
+        caught_location_raw: "台灣，高雄市旗津區附近",
         cp: 3274,
+        defense_iv: 15,
         displayed_name: "5G",
+        estimated_level: 30,
+        gender: "female",
         hp_current: 175,
+        hp_iv: 15,
         hp_max: 175,
         is_purified: false,
         is_shadow: false,
@@ -74,8 +94,18 @@ describe("confirmRecognition", () => {
       p_job_id: jobId,
       p_moves: [],
       p_pokemon_data: {
+        attack_iv: 14,
+        caught_at: "2019-01-03",
+        caught_city: "高雄市",
+        caught_country: "台灣",
+        caught_district: "旗津區",
+        caught_location: "台灣，高雄市旗津區附近",
         cp: 3274,
+        defense_iv: 15,
+        estimated_level: 30,
+        gender: "female",
         hp_current: 175,
+        hp_iv: 15,
         hp_max: 175,
         is_purified: false,
         is_shadow: false,

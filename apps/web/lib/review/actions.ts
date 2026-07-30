@@ -61,6 +61,31 @@ function buildRpcPayload(input: ReviewConfirmationInput) {
     ["is_favorite", input.isFavorite],
     ["is_best_buddy", input.isBestBuddy],
   ] as const;
+  const optionalFields = [
+    ["attack_iv", input.attackIv],
+    ["defense_iv", input.defenseIv],
+    ["hp_iv", input.hpIv],
+    ["estimated_level", input.estimatedLevel],
+    ["gender", input.gender === "unknown" ? null : input.gender],
+    ["caught_country", input.caughtCountry],
+    ["caught_city", input.caughtCity],
+    ["caught_district", input.caughtDistrict],
+  ] as const;
+
+  for (const [fieldName, value] of optionalFields) {
+    if (value !== null) {
+      pokemonData[fieldName] = value;
+      confirmedFields[fieldName] = value;
+    }
+  }
+  if (input.caughtDate !== null) {
+    pokemonData.caught_at = input.caughtDate;
+    confirmedFields.caught_date = input.caughtDate;
+  }
+  if (input.caughtLocationRaw !== null) {
+    pokemonData.caught_location = input.caughtLocationRaw;
+    confirmedFields.caught_location_raw = input.caughtLocationRaw;
+  }
 
   for (const [fieldName, fieldValue] of booleans) {
     const normalized = booleanValue(fieldValue);
@@ -85,10 +110,20 @@ export async function confirmRecognition(
   formData: FormData,
 ): Promise<ReviewActionState> {
   const parsed = reviewConfirmationSchema.safeParse({
+    attackIv: formData.get("attackIv"),
+    caughtCity: formData.get("caughtCity"),
+    caughtCountry: formData.get("caughtCountry"),
+    caughtDate: formData.get("caughtDate"),
+    caughtDistrict: formData.get("caughtDistrict"),
+    caughtLocationRaw: formData.get("caughtLocationRaw"),
     cp: formData.get("cp"),
+    defenseIv: formData.get("defenseIv"),
     displayedName: formData.get("displayedName"),
     hpCurrent: formData.get("hpCurrent"),
+    hpIv: formData.get("hpIv"),
     hpMax: formData.get("hpMax"),
+    estimatedLevel: formData.get("estimatedLevel"),
+    gender: formData.get("gender"),
     isBestBuddy: formData.get("isBestBuddy"),
     isFavorite: formData.get("isFavorite"),
     isLucky: formData.get("isLucky"),

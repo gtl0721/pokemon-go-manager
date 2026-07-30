@@ -11,7 +11,8 @@ export function FieldConfidence({
   const field = fields.find((candidate) => candidate.fieldName === fieldName);
   return (
     <span className="text-xs font-medium text-slate-500">
-      OCR 信心：{formatConfidence(field?.confidence ?? null)}
+      信心：{formatConfidence(field?.confidence ?? null)}
+      {field?.extractionMethod ? ` · ${field.extractionMethod}` : ""}
       {field?.rawText ? ` · 原文「${field.rawText}」` : ""}
     </span>
   );
