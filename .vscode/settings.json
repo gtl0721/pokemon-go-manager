@@ -5,5 +5,5 @@
     "services/vision-worker/tests"
   ],
   "editor.formatOnSave": true,
-  "typescript.tsdk": "node_modules/typescript/lib"
+  "typescript.tsdk": "apps/web/node_modules/typescript/lib"
 }
