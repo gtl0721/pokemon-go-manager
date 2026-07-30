@@ -77,6 +77,23 @@ def test_parser_extracts_core_fields_without_confirming() -> None:
     assert species_field.metadata["source"] == "caught_summary"
 
 
+def test_lucky_label_is_positive_evidence_without_defaulting_other_states() -> None:
+    result = parse(
+        [
+            token("CP 1500", y=140),
+            token("亮晶晶寶可夢", y=1180, x=480),
+        ]
+    )
+    fields = {field.field_name: field for field in result.fields}
+
+    assert fields["is_lucky"].normalized_value is True
+    assert fields["is_lucky"].extraction_method == "ocr"
+    assert "is_shiny" not in fields
+    assert "is_shadow" not in fields
+    assert "is_purified" not in fields
+    assert "is_best_buddy" not in fields
+
+
 def test_parser_preserves_unverified_text_without_claiming_a_species() -> None:
     result = parse([token("unrelated text", 0.99, y=1060, x=350)])
     values = {field.field_name: field.normalized_value for field in result.fields}

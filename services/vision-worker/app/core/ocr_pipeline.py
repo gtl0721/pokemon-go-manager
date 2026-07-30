@@ -11,6 +11,10 @@ from app.detectors.appraisal_bars import (
     merge_appraisal_detection,
 )
 from app.detectors.level_arc import detect_level_arc
+from app.detectors.state_indicators import (
+    detect_state_indicators,
+    merge_state_indicators,
+)
 from app.domain.level_recognition import merge_level_estimate
 from app.ocr.paddle_engine import OCREngine
 from app.parsers.pokemon import PokemonParser, deduplicate_tokens
@@ -40,6 +44,7 @@ def execute_ocr_pipeline(
     image_height, image_width = image.shape[:2]
     appraisal_detection = detect_appraisal_bars(image)
     level_arc = detect_level_arc(image)
+    state_indicators = detect_state_indicators(image)
 
     def parse(tokens: list[OCRToken]) -> ParseResult:
         parsed = parser.parse(
@@ -48,10 +53,14 @@ def execute_ocr_pipeline(
             image_height=image_height,
         )
         with_appraisal = merge_appraisal_detection(parsed, appraisal_detection)
+        with_indicators = merge_state_indicators(
+            with_appraisal,
+            state_indicators,
+        )
         species_value = next(
             (
                 field.normalized_value
-                for field in with_appraisal.fields
+                for field in with_indicators.fields
                 if field.field_name == "pokemon_species_name"
                 and isinstance(field.normalized_value, dict)
             ),
@@ -66,7 +75,7 @@ def execute_ocr_pipeline(
             else None
         )
         return merge_level_estimate(
-            with_appraisal,
+            with_indicators,
             arc=level_arc,
             species_data=species_data,
         )

@@ -282,6 +282,30 @@ class PokemonParser:
             confidence = "low"
         combined_text = " ".join(token.normalized_text.casefold() for token in unique)
         has_appraisal_marker = self._is_appraisal_text(combined_text)
+        if "亮晶晶寶可夢" in combined_text:
+            lucky_tokens = [
+                token for token in unique if "亮晶晶寶可夢" in token.normalized_text
+            ]
+            lucky_confidence = max(
+                (token.confidence for token in lucky_tokens),
+                default=0.0,
+            )
+            fields.append(
+                RecognitionField(
+                    field_name="is_lucky",
+                    raw_text=" ".join(token.text for token in lucky_tokens),
+                    normalized_value=True,
+                    confidence=lucky_confidence,
+                    extraction_method="ocr",
+                    metadata={
+                        "detector": "lucky-label-v1",
+                        "evidence": "亮晶晶寶可夢",
+                        "tokens": [
+                            token.model_dump(mode="json") for token in lucky_tokens
+                        ],
+                    },
+                )
+            )
         recognized_names = {field.field_name for field in fields}
         has_detail_evidence = bool(
             recognized_names & {"pokemon_species_name", "cp", "hp_current", "hp_max"}
