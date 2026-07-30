@@ -10,6 +10,9 @@ coverage/
 .ruff_cache/
 __pycache__/
 *.pyc
+services/vision-worker/scripts/*_output.txt
+services/vision-worker/scripts/*_summary.json
+test_pokemon_screenshot/
 datasets/raw/*
 datasets/cropped/*
 datasets/confirmed/*
