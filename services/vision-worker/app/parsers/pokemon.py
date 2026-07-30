@@ -52,6 +52,21 @@ class PokemonParser:
             value = json.load(source)
         return value if isinstance(value, list) else []
 
+    def species_domain_data(
+        self,
+        dex_number: int,
+        form_key: str,
+    ) -> dict[str, Any] | None:
+        return next(
+            (
+                species
+                for species in self._species
+                if species.get("dex_number") == dex_number
+                and species.get("form_key") == form_key
+            ),
+            None,
+        )
+
     @staticmethod
     def _metadata(token: OCRToken, *, parser: str) -> dict[str, Any]:
         return {

@@ -10,6 +10,8 @@ from app.detectors.appraisal_bars import (
     detect_appraisal_bars,
     merge_appraisal_detection,
 )
+from app.detectors.level_arc import detect_level_arc
+from app.domain.level_recognition import merge_level_estimate
 from app.ocr.paddle_engine import OCREngine
 from app.parsers.pokemon import PokemonParser, deduplicate_tokens
 from app.schemas.models import OCRPipelineOutcome, OCRToken, ParseResult, VariantTiming
@@ -37,6 +39,7 @@ def execute_ocr_pipeline(
     total_preprocess_ms = 0
     image_height, image_width = image.shape[:2]
     appraisal_detection = detect_appraisal_bars(image)
+    level_arc = detect_level_arc(image)
 
     def parse(tokens: list[OCRToken]) -> ParseResult:
         parsed = parser.parse(
@@ -44,7 +47,29 @@ def execute_ocr_pipeline(
             image_width=image_width,
             image_height=image_height,
         )
-        return merge_appraisal_detection(parsed, appraisal_detection)
+        with_appraisal = merge_appraisal_detection(parsed, appraisal_detection)
+        species_value = next(
+            (
+                field.normalized_value
+                for field in with_appraisal.fields
+                if field.field_name == "pokemon_species_name"
+                and isinstance(field.normalized_value, dict)
+            ),
+            None,
+        )
+        species_data = (
+            parser.species_domain_data(
+                int(species_value["dex_number"]),
+                str(species_value["form_key"]),
+            )
+            if species_value is not None
+            else None
+        )
+        return merge_level_estimate(
+            with_appraisal,
+            arc=level_arc,
+            species_data=species_data,
+        )
 
     final_result = parse([])
     final_decision = policy.evaluate(final_result)

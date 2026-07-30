@@ -56,6 +56,16 @@
     "form_key": "normal",
     "canonical_name": "Tyranitar",
     "name_zh_tw": "班基拉斯",
+    "base_stats": {
+      "attack": 251,
+      "defense": 207,
+      "stamina": 225
+    },
+    "base_stats_source": {
+      "name": "PokeMiners GAME_MASTER mirror",
+      "url": "https://github.com/PokeMiners/game_masters/blob/master/latest/latest.json",
+      "reviewed_at": "2026-07-31"
+    },
     "aliases": [
       "班基拉斯"
     ]
