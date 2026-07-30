@@ -73,6 +73,7 @@ class JobProcessor:
             "supported_content": outcome.result.supported_content,
             "explicitly_unsupported": outcome.result.explicitly_unsupported,
             "warnings": outcome.result.warnings,
+            "recognition": outcome.result.metadata,
             "ocr": {
                 "model_profile": outcome.model_profile,
                 "detection_model": outcome.detection_model,
@@ -87,6 +88,16 @@ class JobProcessor:
                 "variants": [
                     timing.model_dump(mode="json") for timing in outcome.variants
                 ],
+                "nickname_roi_ocr_ms": sum(
+                    timing.ocr_ms
+                    for timing in outcome.variants
+                    if timing.region == "nickname"
+                ),
+                "caught_summary_ocr_ms": sum(
+                    timing.ocr_ms
+                    for timing in outcome.variants
+                    if timing.region == "caught_summary"
+                ),
             },
         }
         if before_finalize is not None:

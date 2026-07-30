@@ -42,6 +42,11 @@ class RecognitionField(BaseModel):
         "cp",
         "hp_current",
         "hp_max",
+        "caught_date",
+        "caught_location_raw",
+        "caught_country",
+        "caught_city",
+        "caught_district",
         "is_shiny",
         "is_lucky",
         "is_shadow",
@@ -63,6 +68,7 @@ class ParseResult(BaseModel):
     supported_content: bool
     explicitly_unsupported: bool
     warnings: list[str] = Field(default_factory=list, max_length=20)
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class ConfidenceSummary(BaseModel):
@@ -109,7 +115,7 @@ class OCRPipelineOutcome(BaseModel):
     recognition_model: str
     device: Literal["cpu"]
     engine_init_ms: int = Field(ge=0)
-    variants_attempted: int = Field(ge=1, le=4)
+    variants_attempted: int = Field(ge=1, le=6)
     early_exit: bool
     early_exit_reason: str
     total_ocr_ms: int = Field(ge=0)

@@ -5,7 +5,7 @@ import numpy as np
 import numpy.typing as npt
 
 from app.core.acceptance import RecognitionAcceptancePolicy
-from app.core.preprocessing import iter_variants
+from app.core.preprocessing import ImageVariant, build_targeted_variant, iter_variants
 from app.ocr.paddle_engine import OCREngine
 from app.parsers.pokemon import PokemonParser, deduplicate_tokens
 from app.schemas.models import OCRPipelineOutcome, OCRToken, VariantTiming
@@ -31,10 +31,21 @@ def execute_ocr_pipeline(
     timings: list[VariantTiming] = []
     total_ocr_ms = 0
     total_preprocess_ms = 0
-    final_result = parser.parse([])
+    image_height, image_width = image.shape[:2]
+    final_result = parser.parse(
+        [],
+        image_width=image_width,
+        image_height=image_height,
+    )
     final_decision = policy.evaluate(final_result)
 
-    for variant in iter_variants(image):
+    def execute_variant(variant: ImageVariant) -> None:
+        nonlocal accumulated
+        nonlocal final_decision
+        nonlocal final_result
+        nonlocal total_ocr_ms
+        nonlocal total_preprocess_ms
+
         preprocess_ms = milliseconds(variant.preprocessing_seconds)
         total_preprocess_ms += preprocess_ms
         ocr_started = perf_counter()
@@ -43,7 +54,11 @@ def execute_ocr_pipeline(
         total_ocr_ms += ocr_ms
         accumulated.extend(current_tokens)
         unique_tokens = deduplicate_tokens(accumulated)
-        final_result = parser.parse(unique_tokens)
+        final_result = parser.parse(
+            unique_tokens,
+            image_width=image_width,
+            image_height=image_height,
+        )
         final_decision = policy.evaluate(final_result)
         timings.append(
             VariantTiming(
@@ -65,6 +80,19 @@ def execute_ocr_pipeline(
                 confidence_summary=final_decision.confidence_summary,
             )
         )
+
+    for variant in iter_variants(image):
+        execute_variant(variant)
+        if variant.key == "original_full":
+            present = {field.field_name for field in final_result.fields}
+            if "displayed_name" not in present:
+                execute_variant(build_targeted_variant(image, region="nickname"))
+            if not {
+                "pokemon_species_name",
+                "caught_date",
+                "caught_location_raw",
+            }.intersection(present):
+                execute_variant(build_targeted_variant(image, region="caught_summary"))
         if final_decision.should_stop:
             break
 
@@ -89,7 +117,7 @@ def execute_ocr_pipeline(
         device=device,
         engine_init_ms=engine_init_ms,
         variants_attempted=len(timings),
-        early_exit=len(timings) < 4 and final_decision.should_stop,
+        early_exit=len(timings) < 6 and final_decision.should_stop,
         early_exit_reason=final_decision.decision,
         total_ocr_ms=total_ocr_ms,
         total_preprocess_ms=total_preprocess_ms,

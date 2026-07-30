@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 import pytest
 
-from app.core.preprocessing import build_variants, iter_variants
+from app.core.preprocessing import build_targeted_variant, build_variants, iter_variants
 
 
 def test_variants_are_lazy_and_original_does_not_precompute_fallbacks(
@@ -58,3 +58,17 @@ def test_narrow_image_uses_the_same_four_variant_order() -> None:
         "adaptive_full",
     ]
     assert len(variants) == 4
+
+
+def test_targeted_rois_use_normalized_geometry_and_source_coordinates() -> None:
+    image = np.full((2622, 1206, 3), 127, dtype=np.uint8)
+
+    nickname = build_targeted_variant(image, region="nickname")
+    caught = build_targeted_variant(image, region="caught_summary")
+
+    assert nickname.region == "nickname"
+    assert nickname.crop_origin == (145, 891)
+    assert nickname.image.shape == (394, 916, 3)
+    assert caught.region == "caught_summary"
+    assert caught.crop_origin == (24, 2255)
+    assert caught.image.shape == (354, 1158, 3)

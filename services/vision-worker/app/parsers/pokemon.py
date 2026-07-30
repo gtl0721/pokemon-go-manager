@@ -5,17 +5,18 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, Literal
 
+from app.parsers.caught_summary import (
+    CaughtSummaryParser,
+    order_caught_summary_lines,
+    select_caught_summary_tokens,
+)
+from app.parsers.identity import extract_displayed_name
 from app.schemas.models import OCRToken, ParseResult, RecognitionField
 
 _NUMBER = str.maketrans({"O": "0", "o": "0", "I": "1", "l": "1", ",": ""})
 _CP = re.compile(r"\bCP\s*([0-9OIl,]{1,7})\b", re.IGNORECASE)
 _HP_PAIR = re.compile(r"\b([0-9OIl,]{1,5})\s*/\s*([0-9OIl,]{1,5})\s*HP\b", re.IGNORECASE)
 _HP = re.compile(r"\bHP\s*([0-9OIl,]{1,5})\b", re.IGNORECASE)
-_HAS_LETTER = re.compile(r"[A-Za-z\u3400-\u9fff]")
-_MEASUREMENT_ONLY = re.compile(
-    r"^[0-9OIl,]+(?:[.,][0-9]{1,3})?\s*(?:kg|m)\s*$",
-    re.IGNORECASE,
-)
 _APPRAISAL_MARKERS = ("appraise", "評價", "整體", "隊長")
 _UNSUPPORTED_SCREEN_MARKERS = (
     "go battle league",
@@ -43,6 +44,7 @@ def deduplicate_tokens(tokens: Iterable[OCRToken]) -> list[OCRToken]:
 class PokemonParser:
     def __init__(self, data_dir: Path) -> None:
         self._species = self._load_json(data_dir / "pokemon_species_zh_tw.json")
+        self._caught_summary = CaughtSummaryParser(self._species)
 
     @staticmethod
     def _load_json(path: Path) -> list[dict[str, Any]]:
@@ -77,6 +79,7 @@ class PokemonParser:
                         raw_text=token.text,
                         normalized_value=value,
                         confidence=token.confidence,
+                        extraction_method="ocr",
                         metadata=self._metadata(token, parser="cp-v1"),
                     )
 
@@ -96,6 +99,7 @@ class PokemonParser:
                         raw_text=token.text,
                         normalized_value=current,
                         confidence=token.confidence * (1.0 if hp_pair else 0.85),
+                        extraction_method="ocr",
                         metadata=hp_metadata,
                     )
                     fields["hp_max"] = RecognitionField(
@@ -103,6 +107,7 @@ class PokemonParser:
                         raw_text=token.text,
                         normalized_value=maximum,
                         confidence=token.confidence * (1.0 if hp_pair else 0.85),
+                        extraction_method="ocr",
                         metadata=hp_metadata,
                     )
 
@@ -113,98 +118,137 @@ class PokemonParser:
         folded = value.casefold()
         return any(marker in folded for marker in _APPRAISAL_MARKERS)
 
-    def _find_displayed_name(
-        self, tokens: list[OCRToken]
-    ) -> tuple[RecognitionField, OCRToken] | None:
-        for token in tokens:
-            observed = token.normalized_text
-            if (
-                not 1 <= len(observed) <= 40
-                or token.confidence < 0.5
-                or not _HAS_LETTER.search(observed)
-                or _CP.search(observed)
-                or _HP_PAIR.search(observed)
-                or _HP.search(observed)
-                or _MEASUREMENT_ONLY.fullmatch(observed)
-                or self._is_appraisal_text(observed)
-            ):
-                continue
-            return (
-                RecognitionField(
-                    field_name="displayed_name",
-                    raw_text=token.text,
-                    normalized_value=observed,
-                    confidence=token.confidence,
-                    extraction_method="paddleocr_displayed_text",
-                    metadata=self._metadata(token, parser="displayed-name-v1"),
-                ),
-                token,
-            )
-        return None
-
-    def _match_species(self, token: OCRToken) -> RecognitionField | None:
-        observed = token.normalized_text.casefold()
-        candidates: list[tuple[dict[str, Any], str]] = []
-        for species in self._species:
-            aliases = {
-                str(species.get("canonical_name", "")),
-                str(species.get("name_zh_tw", "")),
-                *(str(alias) for alias in species.get("aliases", [])),
-            }
-            for alias in aliases:
-                expected = normalize_text(alias).casefold()
-                if expected and observed == expected:
-                    candidates.append((species, alias))
-                    break
-        if not candidates:
-            return None
-
-        species_identities = {
-            (int(species["dex_number"]), str(species["name_zh_tw"]))
-            for species, _alias in candidates
-        }
-        if len(species_identities) != 1:
-            return None
-
-        dex_number, name_zh_tw = species_identities.pop()
-        normalized_value: dict[str, Any] = {
-            "dex_number": dex_number,
-            "name_zh_tw": name_zh_tw,
-        }
-        if len(candidates) == 1:
-            species, _alias = candidates[0]
-            normalized_value.update(
-                {
-                    "canonical_name": species["canonical_name"],
-                    "form_key": species["form_key"],
-                }
-            )
-        metadata = self._metadata(token, parser="species-exact-v1")
-        metadata.update(
-            {
-                "matched_aliases": sorted({alias for _species, alias in candidates}),
-                "match_kind": "exact",
-            }
-        )
-        return RecognitionField(
-            field_name="pokemon_species_name",
-            raw_text=token.text,
-            normalized_value=normalized_value,
-            confidence=token.confidence,
-            extraction_method="paddleocr_species_exact_match",
-            metadata=metadata,
-        )
-
-    def parse(self, tokens: Iterable[OCRToken]) -> ParseResult:
+    def parse(
+        self,
+        tokens: Iterable[OCRToken],
+        *,
+        image_width: int | None = None,
+        image_height: int | None = None,
+    ) -> ParseResult:
         unique = deduplicate_tokens(tokens)
         fields = self._parse_pattern_fields(unique)
-        displayed = self._find_displayed_name(unique)
-        if displayed is not None:
-            displayed_field, displayed_token = displayed
-            fields.append(displayed_field)
-            species = self._match_species(displayed_token)
-            if species is not None:
-                fields.append(species)
+        metadata: dict[str, Any] = {}
+        warnings: list[str] = []
+
+        width = image_width or max((round(token.bbox[2]) for token in unique), default=1)
+        height = image_height or max((round(token.bbox[3]) for token in unique), default=1)
+        nickname = extract_displayed_name(
+            unique,
+            image_width=max(width, 1),
+            image_height=max(height, 1),
+        )
+        if nickname is not None:
+            fields.append(
+                RecognitionField(
+                    field_name="displayed_name",
+                    raw_text="".join(nickname.raw_tokens),
+                    normalized_value=nickname.value,
+                    confidence=nickname.confidence,
+                    extraction_method="ocr",
+                    metadata={
+                        "parser": "displayed-name-v2",
+                        "source": "nickname_line",
+                        "raw_tokens": list(nickname.raw_tokens),
+                        "bbox": list(nickname.bbox),
+                    },
+                )
+            )
+            metadata["nickname"] = {
+                "raw_tokens": list(nickname.raw_tokens),
+                "combined": nickname.value,
+                "confidence": nickname.confidence,
+                "bbox": list(nickname.bbox),
+            }
+        else:
+            warnings.append("nickname_not_resolved")
+
+        bottom_tokens = select_caught_summary_tokens(unique, image_height=max(height, 1))
+        caught_lines = order_caught_summary_lines(
+            bottom_tokens,
+            image_height=max(height, 1),
+        )
+        caught = self._caught_summary.parse(caught_lines)
+        warnings.extend(caught.warnings)
+        caught_confidence = (
+            sum(token.confidence for token in bottom_tokens) / len(bottom_tokens)
+            if bottom_tokens
+            else 0.0
+        )
+        caught_metadata = {
+            "source": "caught_summary",
+            "raw_lines": list(caught.raw_lines),
+            "candidate": caught.species_candidate,
+            "fuzzy_candidates": list(caught.fuzzy_candidates),
+            "match_strategy": "exact" if caught.species_match is not None else None,
+            "species_resolution_required": caught.species_match is None,
+            "caught_summary_roi": [0.02, 0.86, 0.98, 0.995],
+            "caught_summary_source": (
+                "full_ocr"
+                if any(token.source_region == "full" for token in bottom_tokens)
+                else "bottom_roi"
+            ),
+            "caught_summary_line_count": len(caught.raw_lines),
+            "caught_summary_parser_ms": caught.parser_ms,
+        }
+        metadata["caught_summary"] = caught_metadata
+        species_normalized: dict[str, Any] | None = None
+        if caught.species_match is not None:
+            species_normalized = {
+                "dex_number": caught.species_match.dex_number,
+                "form_key": caught.species_match.form_key,
+                "canonical_name": caught.species_match.canonical_name,
+                "name_zh_tw": caught.species_match.name_zh_tw,
+            }
+        if caught.species_candidate is not None:
+            fields.append(
+                RecognitionField(
+                    field_name="pokemon_species_name",
+                    raw_text=caught.species_candidate,
+                    normalized_value=species_normalized,
+                    confidence=caught_confidence if species_normalized is not None else 0.0,
+                    extraction_method="ocr",
+                    metadata=caught_metadata,
+                )
+            )
+
+        caught_values: list[
+            tuple[
+                Literal[
+                    "caught_date",
+                    "caught_location_raw",
+                    "caught_country",
+                    "caught_city",
+                    "caught_district",
+                ],
+                str | None,
+                str | None,
+                Literal["ocr", "derived"],
+            ]
+        ] = [
+            ("caught_date", caught.caught_date, caught.caught_date, "ocr"),
+            (
+                "caught_location_raw",
+                caught.caught_location_raw,
+                caught.caught_location_raw,
+                "ocr",
+            ),
+            ("caught_country", caught.caught_country, caught.caught_country, "derived"),
+            ("caught_city", caught.caught_city, caught.caught_city, "derived"),
+            ("caught_district", caught.caught_district, caught.caught_district, "derived"),
+        ]
+        for field_name, raw_text, value, method in caught_values:
+            if value is None:
+                continue
+            fields.append(
+                RecognitionField(
+                    field_name=field_name,
+                    raw_text=raw_text,
+                    normalized_value=value,
+                    confidence=caught_confidence,
+                    extraction_method=method,
+                    metadata=caught_metadata,
+                )
+            )
 
         core_names = {
             "displayed_name",
@@ -238,7 +282,6 @@ class PokemonParser:
             screenshot_type = "detail"
         else:
             screenshot_type = "unknown"
-        warnings: list[str] = []
         if explicitly_unsupported:
             warnings.append("unsupported_content")
         elif not supported_content:
@@ -253,5 +296,6 @@ class PokemonParser:
             screenshot_type=screenshot_type,
             supported_content=supported_content,
             explicitly_unsupported=explicitly_unsupported,
-            warnings=warnings,
+            warnings=list(dict.fromkeys(warnings)),
+            metadata=metadata,
         )

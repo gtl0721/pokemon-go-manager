@@ -174,9 +174,11 @@ async def test_success_writes_bounded_json_timing_metadata() -> None:
         "variants_attempted": 1,
         "early_exit": True,
         "early_exit_reason": "sufficient_for_review",
-        "total_ocr_ms": 12,
-        "total_preprocess_ms": 1,
-        "variants": [
+            "total_ocr_ms": 12,
+            "total_preprocess_ms": 1,
+            "nickname_roi_ocr_ms": 0,
+            "caught_summary_ocr_ms": 0,
+            "variants": [
             {
                 "name": "original_full",
                 "region": "full",

@@ -79,3 +79,27 @@ def iter_variants(image: ImageArray) -> Iterator[ImageVariant]:
 
 def build_variants(image: ImageArray) -> list[ImageVariant]:
     return list(iter_variants(image))
+
+
+def build_targeted_variant(
+    image: ImageArray,
+    *,
+    region: str,
+) -> ImageVariant:
+    height, width = image.shape[:2]
+    if region == "nickname":
+        left, top, right, bottom = 0.12, 0.34, 0.88, 0.49
+    elif region == "caught_summary":
+        left, top, right, bottom = 0.02, 0.86, 0.98, 0.995
+    else:
+        raise ValueError(f"Unsupported targeted OCR region: {region}")
+    x1, y1 = round(width * left), round(height * top)
+    x2, y2 = round(width * right), round(height * bottom)
+    started = perf_counter()
+    return ImageVariant(
+        name="original",
+        region=region,
+        image=image[y1:y2, x1:x2],
+        preprocessing_seconds=perf_counter() - started,
+        crop_origin=(x1, y1),
+    )

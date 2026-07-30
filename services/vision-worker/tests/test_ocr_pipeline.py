@@ -16,8 +16,8 @@ def token(text: str, *, variant: str = "original", y: float = 10) -> OCRToken:
         text=text,
         normalized_text=text,
         confidence=0.98,
-        polygon=[(0, y), (100, y), (100, y + 20), (0, y + 20)],
-        bbox=(0, y, 100, y + 20),
+        polygon=[(250, y), (350, y), (350, y + 20), (250, y + 20)],
+        bbox=(250, y, 350, y + 20),
         source_variant=variant,
         source_region="full",
         source_index=0,
@@ -58,8 +58,12 @@ def test_original_first_stops_after_supported_candidate() -> None:
 
     outcome = run(engine)
 
-    assert engine.calls == ["original_full"]
-    assert outcome.variants_attempted == 1
+    assert engine.calls == [
+        "original_full",
+        "original_nickname",
+        "original_caught_summary",
+    ]
+    assert outcome.variants_attempted == 3
     assert outcome.early_exit is True
     assert outcome.decision.decision == "sufficient_for_review"
 
@@ -74,15 +78,20 @@ def test_detail_body_is_first_fallback_and_stops_when_sufficient() -> None:
 
     outcome = run(engine)
 
-    assert engine.calls == ["original_full", "original_detail_body"]
-    assert outcome.variants_attempted == 2
+    assert engine.calls == [
+        "original_full",
+        "original_nickname",
+        "original_caught_summary",
+        "original_detail_body",
+    ]
+    assert outcome.variants_attempted == 4
     assert outcome.variants[-1].decision == "sufficient_for_review"
 
 
 def test_accumulated_parse_preserves_prior_variant_fields() -> None:
     engine = VariantEngine(
         {
-            "original_full": [token("MyNickname")],
+            "original_full": [token("MyNickname", y=290)],
             "original_detail_body": [token("CP 1500", variant="detail", y=40)],
         }
     )
@@ -92,7 +101,11 @@ def test_accumulated_parse_preserves_prior_variant_fields() -> None:
         field.field_name: field.normalized_value for field in outcome.result.fields
     }
 
-    assert engine.calls == ["original_full", "original_detail_body"]
+    assert engine.calls == [
+        "original_full",
+        "original_caught_summary",
+        "original_detail_body",
+    ]
     assert fields["displayed_name"] == "MyNickname"
     assert fields["cp"] == 1500
 
@@ -105,12 +118,14 @@ def test_all_variants_exhaust_to_needs_review_with_json_metadata() -> None:
 
     assert engine.calls == [
         "original_full",
+        "original_nickname",
+        "original_caught_summary",
         "original_detail_body",
         "clahe_full",
         "adaptive_full",
     ]
     assert outcome.decision.decision == "exhausted_needs_review"
-    assert outcome.variants_attempted == 4
+    assert outcome.variants_attempted == 6
     assert all(
         isinstance(variant["ocr_ms"], int) and isinstance(variant["preprocess_ms"], int)
         for variant in serialized["variants"]
