@@ -6,9 +6,13 @@ import numpy.typing as npt
 
 from app.core.acceptance import RecognitionAcceptancePolicy
 from app.core.preprocessing import ImageVariant, build_targeted_variant, iter_variants
+from app.detectors.appraisal_bars import (
+    detect_appraisal_bars,
+    merge_appraisal_detection,
+)
 from app.ocr.paddle_engine import OCREngine
 from app.parsers.pokemon import PokemonParser, deduplicate_tokens
-from app.schemas.models import OCRPipelineOutcome, OCRToken, VariantTiming
+from app.schemas.models import OCRPipelineOutcome, OCRToken, ParseResult, VariantTiming
 
 
 def milliseconds(seconds: float) -> int:
@@ -32,11 +36,17 @@ def execute_ocr_pipeline(
     total_ocr_ms = 0
     total_preprocess_ms = 0
     image_height, image_width = image.shape[:2]
-    final_result = parser.parse(
-        [],
-        image_width=image_width,
-        image_height=image_height,
-    )
+    appraisal_detection = detect_appraisal_bars(image)
+
+    def parse(tokens: list[OCRToken]) -> ParseResult:
+        parsed = parser.parse(
+            tokens,
+            image_width=image_width,
+            image_height=image_height,
+        )
+        return merge_appraisal_detection(parsed, appraisal_detection)
+
+    final_result = parse([])
     final_decision = policy.evaluate(final_result)
 
     def execute_variant(variant: ImageVariant) -> None:
@@ -54,11 +64,7 @@ def execute_ocr_pipeline(
         total_ocr_ms += ocr_ms
         accumulated.extend(current_tokens)
         unique_tokens = deduplicate_tokens(accumulated)
-        final_result = parser.parse(
-            unique_tokens,
-            image_width=image_width,
-            image_height=image_height,
-        )
+        final_result = parse(unique_tokens)
         final_decision = policy.evaluate(final_result)
         timings.append(
             VariantTiming(
