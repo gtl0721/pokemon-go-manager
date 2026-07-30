@@ -12,6 +12,7 @@ EXPECTED_MIGRATIONS = [
     "20260730000600_confirm_recognition_rpc.sql",
     "20260730000700_upload_foundation.sql",
     "20260730000800_vision_worker_foundation.sql",
+    "20260731000100_appraisal_recognition_fields.sql",
 ]
 PUBLIC_TABLES = {
     "profiles",
@@ -66,7 +67,7 @@ def test_security_definer_and_rpc_guards() -> None:
         section for section in function_sections if "security definer" in section
     ]
 
-    assert len(security_definer_sections) == 12
+    assert len(security_definer_sections) == 14
     for section in security_definer_sections:
         assert "set search_path =" in section.split("as $$", maxsplit=1)[0]
 
@@ -167,3 +168,34 @@ def test_worker_completion_rpc_restricts_extraction_scope() -> None:
         "level",
     ):
         assert f"'{forbidden}'" not in completion
+
+
+def test_appraisal_migration_extends_fields_without_weakening_rpc_security() -> None:
+    sql = load_migrations()["20260731000100_appraisal_recognition_fields.sql"].lower()
+
+    for field_name in (
+        "estimated_level",
+        "level_confidence",
+        "gender",
+        "attack_iv",
+        "defense_iv",
+        "hp_iv",
+        "iv_percentage",
+        "appraisal_stars",
+        "caught_date",
+        "caught_location_raw",
+        "caught_country",
+        "caught_city",
+        "caught_district",
+    ):
+        assert f"'{field_name}'" in sql
+
+    assert "rename to complete_recognition_job_v1" in sql
+    assert "rename to confirm_recognition_job_v1" in sql
+    assert "from public, anon, authenticated, service_role" in sql
+    assert "from public, anon, authenticated;" in sql
+    assert "v_user_id uuid := auth.uid();" in sql
+    assert "jsonb_build_object('stamina_iv', p_pokemon_data -> 'hp_iv')" in sql
+    assert "instance.attack_iv + instance.defense_iv + instance.stamina_iv" in sql
+    assert "between 1 and 50" in sql
+    assert "gender in ('male', 'female', 'genderless')" in sql

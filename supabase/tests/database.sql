@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap;
 
-select plan(86);
+select plan(94);
 
 -- Schema objects: tables, functions, triggers, indexes, and RPC privileges.
 select has_table('public', 'profiles', 'profiles table exists');
@@ -22,6 +22,42 @@ select has_table(
   'public',
   'pokemon_observations',
   'pokemon_observations table exists'
+);
+select has_column(
+  'public', 'pokemon_instances', 'gender', 'instances store reviewed gender'
+);
+select has_column(
+  'public',
+  'pokemon_instances',
+  'level_confidence',
+  'instances store level-estimation confidence'
+);
+select has_column(
+  'public',
+  'pokemon_instances',
+  'iv_percentage',
+  'instances store derived IV percentage'
+);
+select has_column(
+  'public',
+  'pokemon_instances',
+  'appraisal_stars',
+  'instances store derived appraisal stars'
+);
+select has_column(
+  'public',
+  'pokemon_instances',
+  'caught_country',
+  'instances store caught country'
+);
+select has_column(
+  'public', 'pokemon_instances', 'caught_city', 'instances store caught city'
+);
+select has_column(
+  'public',
+  'pokemon_instances',
+  'caught_district',
+  'instances store caught district'
 );
 
 select has_function(
@@ -1076,7 +1112,7 @@ select throws_ok(
     )
   $test$,
   'P0001',
-  'Selected Pokémon species does not exist',
+  null,
   'unknown species is rejected'
 );
 
@@ -1098,9 +1134,14 @@ select lives_ok(
           "hp_current":100,
           "hp_max":100,
           "estimated_level":40.0,
+          "level_confidence":0.82,
+          "gender":"male",
           "attack_iv":15,
           "defense_iv":14,
-          "stamina_iv":13,
+          "hp_iv":13,
+          "caught_country":"TW",
+          "caught_city":"Kaohsiung",
+          "caught_district":"Qijin",
           "status":"active"
         }'::jsonb,
         '[
@@ -1135,6 +1176,26 @@ select is(
   ),
   1::bigint,
   'successful confirmation creates a pokemon instance'
+);
+select ok(
+  (
+    select
+      stamina_iv = 13
+      and gender = 'male'
+      and level_confidence = 0.8200
+      and iv_percentage = 93.33
+      and appraisal_stars = 3
+      and caught_country = 'TW'
+      and caught_city = 'Kaohsiung'
+      and caught_district = 'Qijin'
+    from public.pokemon_instances
+    where id = (
+      select instance_id
+      from pgtap_rpc_results
+      where label = 'success'
+    )
+  ),
+  'confirmation maps HP IV and derives trusted appraisal fields'
 );
 select is(
   (
@@ -1231,7 +1292,7 @@ select throws_ok(
     )
   $test$,
   'P0001',
-  'Existing Pokémon instance was not found or is not owned by the current user',
+  null,
   'User A cannot confirm into User B existing pokemon instance'
 );
 

@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap;
 
-select plan(57);
+select plan(58);
 
 select has_column(
   'public', 'recognition_jobs', 'max_attempts', 'jobs have a maximum attempt count'
@@ -415,6 +415,22 @@ select lives_ok(
               "source_index":0
             }
           }
+        },
+        {
+          "field_name":"attack_iv",
+          "raw_text":null,
+          "normalized_value":14,
+          "confidence":0.91,
+          "extraction_method":"bar_geometry",
+          "metadata":{"bar_index":0}
+        },
+        {
+          "field_name":"caught_date",
+          "raw_text":"2019/1/3",
+          "normalized_value":"2019-01-03",
+          "confidence":0.95,
+          "extraction_method":"ocr",
+          "metadata":{"source_region":"caught_summary"}
         }
       ]'::jsonb,
       'PaddleOCR',
@@ -473,7 +489,7 @@ select is(
       where label = 'claim-a'
     )
   ),
-  1::bigint,
+  3::bigint,
   'completion stores parsed fields'
 );
 select ok(
@@ -485,8 +501,23 @@ select ok(
       from worker_rpc_results
       where label = 'claim-a'
     )
+      and field_name = 'cp'
   ),
   'completion stores OCR token polygon metadata'
+);
+select is(
+  (
+    select normalized_value
+    from public.recognition_fields
+    where job_id = (
+      select (payload ->> 'job_id')::uuid
+      from worker_rpc_results
+      where label = 'claim-a'
+    )
+      and field_name = 'attack_iv'
+  ),
+  '14'::jsonb,
+  'completion accepts appraisal fields through the extended whitelist'
 );
 
 set local role service_role;

@@ -28,7 +28,26 @@ export type VisionRecognitionFieldName =
   | "pokemon_species_name"
   | "cp"
   | "hp_current"
-  | "hp_max";
+  | "hp_max"
+  | "estimated_level"
+  | "level_confidence"
+  | "gender"
+  | "attack_iv"
+  | "defense_iv"
+  | "hp_iv"
+  | "iv_percentage"
+  | "appraisal_stars"
+  | "is_shiny"
+  | "is_lucky"
+  | "is_shadow"
+  | "is_purified"
+  | "is_favorite"
+  | "is_best_buddy"
+  | "caught_date"
+  | "caught_location_raw"
+  | "caught_country"
+  | "caught_city"
+  | "caught_district";
 
 export interface UploadReservation {
   bucket: "pokemon-screenshots";
