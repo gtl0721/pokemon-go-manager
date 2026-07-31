@@ -392,9 +392,26 @@ select throws_ok(
       dex_number,
       form_key,
       canonical_name,
-      name_zh_tw
+      name_zh_tw,
+      name_en,
+      national_dex_number,
+      slug,
+      generation,
+      is_selectable,
+      source
     )
-    values (150, 'normal', 'Duplicate Mewtwo', 'Duplicate Mewtwo')
+    values (
+      150,
+      'normal',
+      'Duplicate Mewtwo',
+      '重複超夢',
+      'Duplicate Mewtwo',
+      150,
+      'duplicate-mewtwo',
+      1,
+      true,
+      'pgtap'
+    )
   $test$,
   '23505'::char(5),
   null,
@@ -588,26 +605,20 @@ create temporary table pgtap_timestamps (
   value timestamptz not null
 ) on commit drop;
 
-insert into public.pokemon_species (
-  dex_number,
-  form_key,
-  canonical_name,
-  name_zh_tw,
-  updated_at
-)
-values (
-  999999,
-  'pgtap-updated-at',
-  'pgTAP Updated At',
-  'pgTAP Updated At',
-  clock_timestamp() - interval '1 day'
-);
+alter table public.pokemon_species
+disable trigger pokemon_species_set_updated_at;
+
+update public.pokemon_species
+set updated_at = clock_timestamp() - interval '1 day'
+where national_dex_number = 1025;
+
+alter table public.pokemon_species
+enable trigger pokemon_species_set_updated_at;
 
 insert into pgtap_timestamps (key, value)
 select 'species', updated_at
 from public.pokemon_species
-where dex_number = 999999
-  and form_key = 'pgtap-updated-at';
+where national_dex_number = 1025;
 
 do $test$
 begin
@@ -616,9 +627,10 @@ end
 $test$;
 
 update public.pokemon_species
-set canonical_name = 'pgTAP Updated At Changed'
-where dex_number = 999999
-  and form_key = 'pgtap-updated-at';
+set
+  canonical_name = 'Pecharunt pgTAP',
+  name_en = 'Pecharunt pgTAP'
+where national_dex_number = 1025;
 
 select ok(
   (
@@ -626,8 +638,7 @@ select ok(
     from public.pokemon_species as species
     join pgtap_timestamps as saved
       on saved.key = 'species'
-    where species.dex_number = 999999
-      and species.form_key = 'pgtap-updated-at'
+    where species.national_dex_number = 1025
   ),
   'updated_at trigger advances the timestamp'
 );

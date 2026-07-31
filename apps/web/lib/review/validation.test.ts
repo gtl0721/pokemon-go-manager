@@ -23,6 +23,7 @@ const valid = {
   isShadow: "true",
   isShiny: "unknown",
   jobId: "7e4a571e-2a87-491c-82b8-848a19754d0a",
+  levelConfidence: "0.82",
   speciesId: "1",
 };
 
@@ -38,6 +39,7 @@ describe("review confirmation validation", () => {
       hpCurrent: "",
       hpMax: "",
       hpIv: "",
+      levelConfidence: "",
     });
 
     expect(parsed).toMatchObject({
@@ -49,6 +51,7 @@ describe("review confirmation validation", () => {
       hpMax: null,
       hpIv: null,
       isShiny: "unknown",
+      levelConfidence: null,
     });
   });
 
@@ -84,4 +87,25 @@ describe("review confirmation validation", () => {
 
     expect(parsed.success).toBe(false);
   });
+
+  it.each(["30", "30.5"])("accepts level %s", (estimatedLevel) => {
+    expect(
+      reviewConfirmationSchema.safeParse({ ...valid, estimatedLevel }).success,
+    ).toBe(true);
+  });
+
+  it.each(["30.1", "30.25"])(
+    "rejects level %s because levels use 0.5 increments",
+    (estimatedLevel) => {
+      const parsed = reviewConfirmationSchema.safeParse({
+        ...valid,
+        estimatedLevel,
+      });
+
+      expect(parsed.success).toBe(false);
+      if (!parsed.success) {
+        expect(parsed.error.issues[0]?.path).toEqual(["estimatedLevel"]);
+      }
+    },
+  );
 });

@@ -8,7 +8,7 @@ Pokémon GO 收藏管理專案的 monorepo。Step 1 建立可啟動、可測試�
 - `services/vision-worker`：FastAPI Vision Worker 骨架
 - `packages/shared-types`：共用 TypeScript 型別
 - `datasets`：資料集保留目錄
-- `supabase`：Schema migrations、RLS、Storage policies、seed 與 SQL tests
+- `supabase`：Schema migrations、RLS、Storage policies、完整 species master 與 SQL tests
 - `docs`、`scripts`、`.github`：文件、自動化與 CI 預留目錄
 
 ## 技術棧
@@ -92,7 +92,7 @@ D:\Python\env2\Scripts\python.exe -m mypy services\vision-worker\app
 - Supabase schema migrations
 - RLS policies
 - Private Storage bucket policy
-- 30 個 Pokémon forms seed
+- #0001～#1025 共 1025 個正式物種主檔與安全搜尋 RPC
 - `confirm_recognition_job` confirmation RPC
 
 Step 2 目前只有 repository 內的 SQL 與文件；尚未連結或部署任何遠端 Supabase project。
@@ -139,10 +139,13 @@ are documented in [`docs/vision-worker.md`](docs/vision-worker.md).
 - Owner-scoped `needs_review` list and detail pages
 - Five-minute signed URLs for screenshots in private Storage
 - Nullable correction form backed by the existing Pokémon species catalog
+- 250 ms debounce 的繁中／英文／slug／圖鑑編號 searchable combobox
 - Server-side confirmation through the existing `confirm_recognition_job` RPC
 
 The workflow and security boundaries are documented in
 [`docs/review-workflow.md`](docs/review-workflow.md).
+Species data provenance and regeneration are documented in
+[`docs/pokemon-species-master.md`](docs/pokemon-species-master.md).
 
 ## Fixed-layout Detail + Appraisal recognition
 

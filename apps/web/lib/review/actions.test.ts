@@ -40,6 +40,7 @@ function validForm(): FormData {
   form.set("defenseIv", "15");
   form.set("hpIv", "15");
   form.set("estimatedLevel", "30");
+  form.set("levelConfidence", "0.82");
   form.set("gender", "female");
   form.set("caughtDate", "2019-01-03");
   form.set("caughtLocationRaw", "台灣，高雄市旗津區附近");
@@ -81,6 +82,7 @@ describe("confirmRecognition", () => {
         defense_iv: 15,
         displayed_name: "5G",
         estimated_level: 30,
+        level_confidence: 0.82,
         gender: "female",
         hp_current: 175,
         hp_iv: 15,
@@ -90,7 +92,6 @@ describe("confirmRecognition", () => {
         is_shiny: true,
         pokemon_species_name: { species_id: 1 },
       },
-      p_existing_pokemon_instance_id: null,
       p_job_id: jobId,
       p_moves: [],
       p_pokemon_data: {
@@ -103,6 +104,7 @@ describe("confirmRecognition", () => {
         cp: 3274,
         defense_iv: 15,
         estimated_level: 30,
+        level_confidence: 0.82,
         gender: "female",
         hp_current: 175,
         hp_iv: 15,
@@ -132,6 +134,21 @@ describe("confirmRecognition", () => {
       fieldErrors: { speciesId: expect.any(String) },
     });
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("omits invalidated level and confidence from the RPC payload", async () => {
+    mocks.rpc.mockResolvedValue({ data: instanceId, error: null });
+    const form = validForm();
+    form.set("estimatedLevel", "");
+    form.set("levelConfidence", "");
+
+    await confirmRecognition(initialReviewActionState, form);
+
+    const payload = mocks.rpc.mock.calls[0]?.[1];
+    expect(payload.p_confirmed_fields).not.toHaveProperty("estimated_level");
+    expect(payload.p_confirmed_fields).not.toHaveProperty("level_confidence");
+    expect(payload.p_pokemon_data).not.toHaveProperty("estimated_level");
+    expect(payload.p_pokemon_data).not.toHaveProperty("level_confidence");
   });
 
   it("rejects unauthenticated callers", async () => {

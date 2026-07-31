@@ -86,11 +86,17 @@ export type ReviewItem = {
 export type PokemonSpeciesOption = {
   canonicalName: string;
   dexNumber: number;
-  formKey: string;
+  generation: number | null;
   id: number;
   label: string;
-  nameEn: string | null;
+  nameEn: string;
+  nameJa: string | null;
   nameZhTw: string;
+  slug: string;
+};
+
+export type PokemonSpeciesSearchResponse = {
+  items: PokemonSpeciesOption[];
 };
 
 export type ReviewFormDefaults = {

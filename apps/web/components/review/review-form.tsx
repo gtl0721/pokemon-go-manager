@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useCallback, useMemo, useState } from "react";
 import { FieldConfidence } from "./field-confidence";
+import { SpeciesCombobox } from "./species-combobox";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -50,6 +51,7 @@ function BooleanSelect({
   fields,
   label,
   name,
+  onChange,
 }: {
   defaultValue: ReviewBooleanValue;
   error?: string;
@@ -57,6 +59,7 @@ function BooleanSelect({
   fields: ReviewItem["fields"];
   label: string;
   name: string;
+  onChange?: () => void;
 }) {
   return (
     <FormField error={error} htmlFor={name} label={label}>
@@ -67,6 +70,7 @@ function BooleanSelect({
         defaultValue={defaultValue}
         id={name}
         name={name}
+        onChange={onChange}
       >
         <option value="unknown">未知（保留 null）</option>
         <option value="true">是</option>
@@ -88,12 +92,25 @@ export function ReviewForm({
     () => mapRecognitionFieldsToForm(item, species),
     [item, species],
   );
-  const [speciesQuery, setSpeciesQuery] = useState(defaults.speciesQuery);
   const [attackIv, setAttackIv] = useState(defaults.attackIv);
   const [defenseIv, setDefenseIv] = useState(defaults.defenseIv);
   const [hpIv, setHpIv] = useState(defaults.hpIv);
+  const [estimatedLevel, setEstimatedLevel] = useState(
+    defaults.estimatedLevel,
+  );
+  const [levelConfidence, setLevelConfidence] = useState(
+    defaults.levelConfidence,
+  );
+  const invalidateLevel = useCallback(() => {
+    setEstimatedLevel("");
+    setLevelConfidence("");
+  }, []);
   const derivedAppraisal = useMemo(() => {
-    const values = [attackIv, defenseIv, hpIv].map(Number);
+    const rawValues = [attackIv, defenseIv, hpIv];
+    if (rawValues.some((value) => value.trim() === "")) {
+      return { percentage: "", stars: "" };
+    }
+    const values = rawValues.map(Number);
     if (
       values.some(
         (value) => !Number.isInteger(value) || value < 0 || value > 15,
@@ -120,10 +137,9 @@ export function ReviewForm({
     ReviewActionState,
     FormData
   >(confirmRecognition, initialReviewActionState);
-  const selectedSpeciesId =
-    species
-      .find((option) => option.label === speciesQuery)
-      ?.id.toString() ?? "";
+  const initialSpecies =
+    species.find((option) => option.id.toString() === defaults.speciesId) ??
+    null;
 
   return (
     <Card className="shadow-sm">
@@ -136,7 +152,7 @@ export function ReviewForm({
       <CardContent>
         <form action={formAction} className="space-y-6" noValidate>
           <input name="jobId" type="hidden" value={item.jobId} />
-          <input name="speciesId" type="hidden" value={selectedSpeciesId} />
+          <input name="levelConfidence" type="hidden" value={levelConfidence} />
 
           {state.message ? (
             <Alert variant="error">{state.message}</Alert>
@@ -171,27 +187,15 @@ export function ReviewForm({
               label="正式物種"
               required
             >
-              <Input
-                aria-describedby={getFieldDescription("speciesQuery", {
+              <SpeciesCombobox
+                describedBy={getFieldDescription("speciesQuery", {
                   error: state.fieldErrors?.speciesId,
                 })}
-                aria-invalid={Boolean(state.fieldErrors?.speciesId)}
-                autoComplete="off"
-                id="speciesQuery"
-                list="pokemon-species-options"
-                onChange={(event) => setSpeciesQuery(event.target.value)}
-                placeholder="輸入圖鑑編號或英文名稱後選擇"
-                required
-                type="search"
-                value={speciesQuery}
+                error={state.fieldErrors?.speciesId}
+                initialOption={initialSpecies}
+                initialQuery={defaults.speciesQuery}
+                onValueChange={invalidateLevel}
               />
-              <datalist id="pokemon-species-options">
-                {species.map((option) => (
-                  <option key={option.id} value={option.label}>
-                    {option.nameZhTw}
-                  </option>
-                ))}
-              </datalist>
               <FieldConfidence
                 fieldName="pokemon_species_name"
                 fields={item.fields}
@@ -218,6 +222,7 @@ export function ReviewForm({
                 max={100000}
                 min={1}
                 name="cp"
+                onChange={invalidateLevel}
                 placeholder="可留空"
                 step={1}
                 type="number"
@@ -256,6 +261,7 @@ export function ReviewForm({
                 max={10000}
                 min={1}
                 name="hpMax"
+                onChange={invalidateLevel}
                 placeholder="可留空"
                 step={1}
                 type="number"
@@ -278,23 +284,27 @@ export function ReviewForm({
                 label="Level"
               >
                 <Input
-                  defaultValue={defaults.estimatedLevel}
                   id="estimatedLevel"
                   max={50}
                   min={1}
                   name="estimatedLevel"
+                  onChange={(event) => {
+                    setEstimatedLevel(event.target.value);
+                    setLevelConfidence("");
+                  }}
                   placeholder="未知"
                   step={0.5}
                   type="number"
+                  value={estimatedLevel}
                 />
                 <FieldConfidence
                   fieldName="estimated_level"
                   fields={item.fields}
                 />
-                {defaults.levelConfidence ? (
+                {levelConfidence ? (
                   <p className="text-xs text-slate-500">
                     Level confidence：
-                    {Math.round(Number(defaults.levelConfidence) * 100)}%
+                    {Math.round(Number(levelConfidence) * 100)}%
                   </p>
                 ) : null}
               </FormField>
@@ -340,7 +350,10 @@ export function ReviewForm({
                     max={15}
                     min={0}
                     name={name}
-                    onChange={(event) => setValue(event.target.value)}
+                    onChange={(event) => {
+                      setValue(event.target.value);
+                      invalidateLevel();
+                    }}
                     placeholder="未知"
                     step={1}
                     type="number"
@@ -402,6 +415,9 @@ export function ReviewForm({
                   key={field.name}
                   label={field.label}
                   name={field.name}
+                  onChange={
+                    field.name === "isBestBuddy" ? invalidateLevel : undefined
+                  }
                 />
               ))}
             </div>

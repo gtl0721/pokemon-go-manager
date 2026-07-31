@@ -13,6 +13,9 @@ EXPECTED_MIGRATIONS = [
     "20260730000700_upload_foundation.sql",
     "20260730000800_vision_worker_foundation.sql",
     "20260731000100_appraisal_recognition_fields.sql",
+    "20260801000100_pokemon_species_master.sql",
+    "20260801000200_pokemon_species_catalog.sql",
+    "20260801000300_review_confirmation_hardening.sql",
 ]
 PUBLIC_TABLES = {
     "profiles",
@@ -52,9 +55,9 @@ def test_schema_objects_and_rls_coverage() -> None:
     created_tables = set(re.findall(r"create table public\.([a-z_]+)", sql, flags=re.IGNORECASE))
 
     assert created_tables == PUBLIC_TABLES
-    assert len(re.findall(r"create (?:unique )?index ", sql, flags=re.IGNORECASE)) == 24
-    assert len(re.findall(r"create trigger ", sql, flags=re.IGNORECASE)) == 9
-    assert len(re.findall(r"create policy ", sql, flags=re.IGNORECASE)) == 21
+    assert len(re.findall(r"create (?:unique )?index ", sql, flags=re.IGNORECASE)) == 26
+    assert len(re.findall(r"create trigger ", sql, flags=re.IGNORECASE)) == 10
+    assert len(re.findall(r"create policy ", sql, flags=re.IGNORECASE)) == 22
 
     for table in PUBLIC_TABLES:
         assert f"alter table public.{table} enable row level security;" in sql
@@ -67,7 +70,7 @@ def test_security_definer_and_rpc_guards() -> None:
         section for section in function_sections if "security definer" in section
     ]
 
-    assert len(security_definer_sections) == 14
+    assert len(security_definer_sections) == 15
     for section in security_definer_sections:
         assert "set search_path =" in section.split("as $$", maxsplit=1)[0]
 
@@ -199,3 +202,15 @@ def test_appraisal_migration_extends_fields_without_weakening_rpc_security() -> 
     assert "instance.attack_iv + instance.defense_iv + instance.stamina_iv" in sql
     assert "between 1 and 50" in sql
     assert "gender in ('male', 'female', 'genderless')" in sql
+
+
+def test_review_confirmation_hardening_audits_fields_and_half_levels() -> None:
+    sql = load_migrations()["20260801000300_review_confirmation_hardening.sql"].lower()
+
+    assert "rename to confirm_recognition_job_v2" in sql
+    assert "confirmed_field_not_allowed" in sql
+    assert "on conflict (job_id, field_name) do update" in sql
+    assert "extraction_method" in sql
+    assert "'user_confirmed'" in sql
+    assert "mod(estimated_level * 2, 1) = 0" in sql
+    assert "from public, anon, authenticated;" in sql

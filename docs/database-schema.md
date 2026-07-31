@@ -72,7 +72,7 @@ erDiagram
 | Table | Responsibility |
 |---|---|
 | `profiles` | Application-visible user settings paired 1:1 with `auth.users` |
-| `pokemon_species` | Shared, read-only species/form metadata |
+| `pokemon_species` | Shared, read-only National Pokédex #0001–#1025 species master |
 | `uploads` | Storage object metadata and upload lifecycle |
 | `recognition_jobs` | Worker/parser attempts and job lifecycle |
 | `recognition_fields` | Field-level raw, normalized, and confirmed OCR values |

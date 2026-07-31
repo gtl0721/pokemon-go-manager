@@ -220,12 +220,13 @@ describe("review mapping", () => {
     ];
     const species = [
       mapSpeciesOption({
-        canonical_name: "Tyranitar",
-        dex_number: 248,
-        form_key: "normal",
+        generation: 2,
         id: 1,
         name_en: "Tyranitar",
+        name_ja: "バンギラス",
         name_zh_tw: "班基拉斯",
+        national_dex_number: 248,
+        slug: "tyranitar",
       }),
     ];
 
@@ -236,7 +237,7 @@ describe("review mapping", () => {
       hpMax: "180",
       isShiny: "false",
       speciesId: "1",
-      speciesQuery: "#248 Tyranitar",
+      speciesQuery: "#0248 班基拉斯 Tyranitar",
     });
   });
 
@@ -272,16 +273,54 @@ describe("review mapping", () => {
     ]);
   });
 
-  it("builds an unambiguous species option label", () => {
+  it("builds the required National Pokédex species label", () => {
     expect(
       mapSpeciesOption({
-        canonical_name: "Mega Mewtwo X",
-        dex_number: 150,
-        form_key: "mega-x",
+        generation: 1,
         id: 2,
-        name_en: "Mega Mewtwo X",
+        name_en: "Mewtwo",
+        name_ja: "ミュウツー",
         name_zh_tw: "超夢",
+        national_dex_number: 150,
+        slug: "mewtwo",
       }).label,
-    ).toBe("#150 Mega Mewtwo X · mega-x");
+    ).toBe("#0150 超夢 Mewtwo");
+  });
+
+  it("maps exact legacy OCR text but does not guess from a partial name", () => {
+    const option = mapSpeciesOption({
+      generation: 2,
+      id: 248,
+      name_en: "Tyranitar",
+      name_ja: "バンギラス",
+      name_zh_tw: "班基拉斯",
+      national_dex_number: 248,
+      slug: "tyranitar",
+    });
+    const speciesField: ReviewField = {
+      confidence: 0.7,
+      extractionMethod: "paddleocr",
+      fieldName: "pokemon_species_name",
+      isConfirmed: false,
+      normalizedValue: null,
+      rawText: "0248",
+    };
+    const exact = mapRecognitionFieldsToForm(
+      { ...makeReviewItem([]), fields: [speciesField] },
+      [option],
+    );
+    const partial = mapRecognitionFieldsToForm(
+      {
+        ...makeReviewItem([]),
+        fields: [{ ...speciesField, rawText: "班基" }],
+      },
+      [option],
+    );
+
+    expect(exact).toMatchObject({
+      speciesId: "248",
+      speciesQuery: "#0248 班基拉斯 Tyranitar",
+    });
+    expect(partial).toMatchObject({ speciesId: "", speciesQuery: "班基" });
   });
 });

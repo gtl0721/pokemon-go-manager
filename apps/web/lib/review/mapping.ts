@@ -59,12 +59,13 @@ export const reviewFieldRowSchema = z.object({
 });
 
 export const speciesRowSchema = z.object({
-  canonical_name: z.string().min(1),
-  dex_number: z.number().int().positive(),
-  form_key: z.string().min(1),
+  generation: z.number().int().min(1).max(9).nullable(),
   id: z.number().int().positive(),
-  name_en: z.string().nullable(),
+  name_en: z.string().min(1),
+  name_ja: z.string().min(1).nullable(),
   name_zh_tw: z.string().min(1),
+  national_dex_number: z.number().int().min(1).max(1025),
+  slug: z.string().min(1),
 });
 
 type ReviewJobRow = z.infer<typeof reviewJobRowSchema>;
@@ -268,16 +269,52 @@ export function mapReviewItem(input: {
 export function mapSpeciesOption(
   row: z.infer<typeof speciesRowSchema>,
 ): PokemonSpeciesOption {
-  const formLabel = row.form_key === "normal" ? "" : ` · ${row.form_key}`;
+  const dexLabel = row.national_dex_number.toString().padStart(4, "0");
   return {
-    canonicalName: row.canonical_name,
-    dexNumber: row.dex_number,
-    formKey: row.form_key,
+    canonicalName: row.name_en,
+    dexNumber: row.national_dex_number,
+    generation: row.generation,
     id: row.id,
-    label: `#${row.dex_number} ${row.canonical_name}${formLabel}`,
+    label: `#${dexLabel} ${row.name_zh_tw} ${row.name_en}`,
     nameEn: row.name_en,
+    nameJa: row.name_ja,
     nameZhTw: row.name_zh_tw,
+    slug: row.slug,
   };
+}
+
+function parseDexSearch(value: string): number | null {
+  const match = value.match(/^#?0*(\d{1,4})$/);
+  return match ? Number(match[1]) : null;
+}
+
+export function getSpeciesSearchText(fields: ReviewField[]): string {
+  const field = fields.find(
+    (candidate) => candidate.fieldName === "pokemon_species_name",
+  );
+  if (!field) return "";
+  if (isRecord(field.normalizedValue)) {
+    const dexNumber = field.normalizedValue.national_dex_number ??
+      field.normalizedValue.dex_number;
+    if (typeof dexNumber === "number" && Number.isInteger(dexNumber)) {
+      return dexNumber.toString();
+    }
+  }
+  const scalar = getNormalizedScalar(field.normalizedValue);
+  return typeof scalar === "string" && scalar.trim()
+    ? scalar.trim()
+    : field.rawText?.trim() ?? "";
+}
+
+export function getStructuredSpeciesId(fields: ReviewField[]): number | null {
+  const field = fields.find(
+    (candidate) => candidate.fieldName === "pokemon_species_name",
+  );
+  if (!field || !isRecord(field.normalizedValue)) return null;
+  const speciesId = field.normalizedValue.species_id;
+  return typeof speciesId === "number" && Number.isInteger(speciesId)
+    ? speciesId
+    : null;
 }
 
 function findSpeciesDefault(
@@ -295,19 +332,22 @@ function findSpeciesDefault(
         ? field.normalizedValue.species_id
         : null;
     const dexNumber =
-      typeof field.normalizedValue.dex_number === "number"
-        ? field.normalizedValue.dex_number
+      typeof (field.normalizedValue.national_dex_number ??
+        field.normalizedValue.dex_number) === "number"
+        ? Number(
+            field.normalizedValue.national_dex_number ??
+              field.normalizedValue.dex_number,
+          )
         : null;
-    const formKey = asString(field.normalizedValue.form_key);
     const canonicalName = asString(field.normalizedValue.canonical_name);
+    const slug = asString(field.normalizedValue.slug);
     const structuredMatch =
       species.find((option) => option.id === speciesId) ??
       species.find(
         (option) =>
-          dexNumber !== null &&
-          option.dexNumber === dexNumber &&
-          (!formKey || option.formKey === formKey),
+          dexNumber !== null && option.dexNumber === dexNumber,
       ) ??
+      species.find((option) => option.slug === slug) ??
       species.find((option) => option.canonicalName === canonicalName);
     if (structuredMatch) return structuredMatch;
   }
@@ -319,9 +359,19 @@ function findSpeciesDefault(
       : field.rawText?.trim();
   if (!candidate) return null;
   const normalizedCandidate = candidate.toLocaleLowerCase();
+  const dexCandidate = parseDexSearch(candidate);
   return (
+    species.find(
+      (option) => dexCandidate !== null && option.dexNumber === dexCandidate,
+    ) ??
     species.find((option) =>
-      [option.canonicalName, option.nameEn, option.nameZhTw]
+      [
+        option.canonicalName,
+        option.nameEn,
+        option.nameJa,
+        option.nameZhTw,
+        option.slug,
+      ]
         .filter((name): name is string => Boolean(name))
         .some((name) => name.toLocaleLowerCase() === normalizedCandidate),
     ) ?? null
@@ -415,7 +465,7 @@ export function mapRecognitionFieldsToForm(
     levelConfidence:
       getNumericFieldValue(item.fields, "level_confidence")?.toString() ?? "",
     speciesId: selectedSpecies?.id.toString() ?? "",
-    speciesQuery: selectedSpecies?.label ?? "",
+    speciesQuery: selectedSpecies?.label ?? getSpeciesSearchText(item.fields),
   };
 }
 

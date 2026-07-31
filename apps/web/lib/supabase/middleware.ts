@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { getSafeRedirectPath } from "@/lib/auth/redirects";
 import { getSupabasePublicEnvironment } from "./env";
+import type { Database } from "./database.types";
 
 const PRIVATE_PATHS = ["/dashboard", "/app"];
 const PUBLIC_AUTH_PATHS = ["/login", "/register", "/forgot-password"];
@@ -32,7 +33,7 @@ export async function updateSession(
   let response = NextResponse.next({ request });
   const { anonKey, url } = getSupabasePublicEnvironment();
 
-  const supabase = createServerClient(url, anonKey, {
+  const supabase = createServerClient<Database>(url, anonKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll();

@@ -55,6 +55,14 @@ const item: ReviewItem = {
       rawText: null,
     },
     {
+      confidence: 0.82,
+      extractionMethod: "derived",
+      fieldName: "level_confidence",
+      isConfirmed: false,
+      normalizedValue: 0.82,
+      rawText: null,
+    },
+    {
       confidence: 0.76,
       extractionMethod: "icon_detection",
       fieldName: "gender",
@@ -103,11 +111,13 @@ const species: PokemonSpeciesOption[] = [
   {
     canonicalName: "Mewtwo",
     dexNumber: 150,
-    formKey: "normal",
+    generation: 1,
     id: 1,
-    label: "#150 Mewtwo",
+    label: "#0150 超夢 Mewtwo",
     nameEn: "Mewtwo",
+    nameJa: "ミュウツー",
     nameZhTw: "超夢",
+    slug: "mewtwo",
   },
 ];
 
@@ -138,15 +148,101 @@ describe("ReviewForm", () => {
     ).toHaveValue("");
   });
 
-  it("maps an exact combobox option to the hidden species id", () => {
-    const { container } = render(<ReviewForm item={item} species={species} />);
+  it("fills an exact structured OCR species and its hidden id", () => {
+    const matchedItem = {
+      ...item,
+      fields: [
+        ...item.fields,
+        {
+          confidence: 0.99,
+          extractionMethod: "paddleocr_species_exact_match",
+          fieldName: "pokemon_species_name" as const,
+          isConfirmed: false,
+          normalizedValue: { species_id: 1 },
+          rawText: "超夢",
+        },
+      ],
+      missingFields: [],
+    };
+    const { container } = render(
+      <ReviewForm item={matchedItem} species={species} />,
+    );
 
-    fireEvent.change(screen.getByLabelText(/^正式物種/), {
-      target: { value: "#150 Mewtwo" },
-    });
-
+    expect(screen.getByLabelText(/^正式物種/)).toHaveValue(
+      "#0150 超夢 Mewtwo",
+    );
     expect(
       container.querySelector('input[name="speciesId"]'),
     ).toHaveValue("1");
+  });
+
+  it.each([
+    ["Species", /^正式物種/, "Mewtwo"],
+    ["CP", "CP", "3275"],
+    ["HP Max", "最大 HP", "176"],
+    ["Attack IV", "攻擊 IV", "13"],
+    ["Defense IV", "防禦 IV", "14"],
+    ["HP IV", "HP IV", "14"],
+    ["Best Buddy", "最佳夥伴", "true"],
+  ])(
+    "clears stale level and confidence when %s changes",
+    (_dependency, label, value) => {
+      const { container } = render(
+        <ReviewForm item={item} species={species} />,
+      );
+
+      expect(screen.getByLabelText("Level")).toHaveValue(30);
+      expect(container.querySelector('input[name="levelConfidence"]')).toHaveValue(
+        "0.82",
+      );
+      fireEvent.change(screen.getByLabelText(label), {
+        target: { value },
+      });
+
+      expect(screen.getByLabelText("Level")).toHaveValue(null);
+      expect(container.querySelector('input[name="levelConfidence"]')).toHaveValue(
+        "",
+      );
+      const form = container.querySelector("form");
+      expect(form).not.toBeNull();
+      const formData = new FormData(form!);
+      expect(formData.get("estimatedLevel")).toBe("");
+      expect(formData.get("levelConfidence")).toBe("");
+    },
+  );
+
+  it.each([
+    ["all IV fields are blank", ["attack_iv", "defense_iv", "hp_iv"]],
+    ["one IV field is blank", ["hp_iv"]],
+  ])("does not derive an appraisal when %s", (_description, removedFields) => {
+    const incompleteItem = {
+      ...item,
+      fields: item.fields.filter(
+        (field) => !removedFields.includes(field.fieldName),
+      ),
+    };
+
+    render(<ReviewForm item={incompleteItem} species={species} />);
+
+    expect(screen.getByLabelText("IV Percentage")).toHaveValue("");
+    expect(screen.getByLabelText("Appraisal Stars")).toHaveValue("");
+  });
+
+  it("treats 0/0/0 as a complete legal appraisal", () => {
+    const zeroIvItem = {
+      ...item,
+      fields: item.fields.map((field) =>
+        field.fieldName === "attack_iv" ||
+        field.fieldName === "defense_iv" ||
+        field.fieldName === "hp_iv"
+          ? { ...field, normalizedValue: 0 }
+          : field,
+      ),
+    };
+
+    render(<ReviewForm item={zeroIvItem} species={species} />);
+
+    expect(screen.getByLabelText("IV Percentage")).toHaveValue("0.00%");
+    expect(screen.getByLabelText("Appraisal Stars")).toHaveValue("0★");
   });
 });

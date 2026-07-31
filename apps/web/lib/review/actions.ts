@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import type { Json } from "@/lib/supabase/database.types";
 import type { ReviewActionState } from "./action-types";
 import {
   reviewConfirmationSchema,
@@ -39,14 +40,14 @@ function booleanValue(
 }
 
 function buildRpcPayload(input: ReviewConfirmationInput) {
-  const pokemonData: Record<string, unknown> = {
+  const pokemonData: Record<string, Json | undefined> = {
     cp: input.cp,
     hp_current: input.hpCurrent,
     hp_max: input.hpMax,
     nickname: input.displayedName,
     status: "active",
   };
-  const confirmedFields: Record<string, unknown> = {
+  const confirmedFields: Record<string, Json | undefined> = {
     cp: input.cp,
     displayed_name: input.displayedName,
     hp_current: input.hpCurrent,
@@ -66,6 +67,7 @@ function buildRpcPayload(input: ReviewConfirmationInput) {
     ["defense_iv", input.defenseIv],
     ["hp_iv", input.hpIv],
     ["estimated_level", input.estimatedLevel],
+    ["level_confidence", input.levelConfidence],
     ["gender", input.gender === "unknown" ? null : input.gender],
     ["caught_country", input.caughtCountry],
     ["caught_city", input.caughtCity],
@@ -97,7 +99,6 @@ function buildRpcPayload(input: ReviewConfirmationInput) {
 
   return {
     p_confirmed_fields: confirmedFields,
-    p_existing_pokemon_instance_id: null,
     p_job_id: input.jobId,
     p_moves: [],
     p_pokemon_data: pokemonData,
@@ -131,6 +132,7 @@ export async function confirmRecognition(
     isShadow: formData.get("isShadow"),
     isShiny: formData.get("isShiny"),
     jobId: formData.get("jobId"),
+    levelConfidence: formData.get("levelConfidence"),
     speciesId: formData.get("speciesId"),
   });
   if (!parsed.success) return validationFailure(parsed.error);

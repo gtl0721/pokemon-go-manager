@@ -57,7 +57,10 @@ export const reviewConfirmationSchema = z
     hpCurrent: nullableInteger(0, 10_000),
     hpIv: nullableInteger(0, 15),
     hpMax: nullableInteger(1, 10_000),
-    estimatedLevel: nullableNumber(1, 50),
+    estimatedLevel: nullableNumber(1, 50).refine(
+      (level) => level === null || Number.isInteger(level * 2),
+      { message: "Level 必須以 0.5 為間距。" },
+    ),
     gender: z.preprocess(
       (value) => value ?? "unknown",
       z.enum(["male", "female", "genderless", "unknown"]),
@@ -69,6 +72,7 @@ export const reviewConfirmationSchema = z
     isShadow: z.enum(["true", "false", "unknown"]),
     isShiny: z.enum(["true", "false", "unknown"]),
     jobId: z.uuid(),
+    levelConfidence: nullableNumber(0, 1),
     speciesId: z.coerce.number().int().positive(),
   })
   .superRefine((value, context) => {

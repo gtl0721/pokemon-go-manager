@@ -5,6 +5,8 @@ import { UPLOAD_BUCKET } from "@/lib/uploads/constants";
 import {
   mapReviewItem,
   mapSpeciesOption,
+  getSpeciesSearchText,
+  getStructuredSpeciesId,
   reviewFieldRowSchema,
   reviewJobLookupRowSchema,
   reviewJobRowSchema,
@@ -20,7 +22,7 @@ const UPLOAD_SELECT =
 const FIELD_SELECT =
   "job_id, field_name, normalized_value, raw_text, confidence, extraction_method, is_confirmed";
 const SPECIES_SELECT =
-  "id, dex_number, form_key, canonical_name, name_zh_tw, name_en";
+  "id, national_dex_number, slug, name_en, name_zh_tw, name_ja, generation";
 const SIGNED_URL_SECONDS = 300;
 
 function parseArray<T>(
@@ -141,7 +143,7 @@ export async function getCurrentUserReviewJob(input: unknown): Promise<{
   const parsedJob = reviewJobRowSchema.safeParse(lookupJob.data);
   if (!parsedJob.success) throw new Error("待確認工作資料格式不正確。");
 
-  const [uploadResult, fieldResult, speciesResult] = await Promise.all([
+  const [uploadResult, fieldResult] = await Promise.all([
     supabase
       .from("uploads")
       .select(UPLOAD_SELECT)
@@ -153,14 +155,9 @@ export async function getCurrentUserReviewJob(input: unknown): Promise<{
       .select(FIELD_SELECT)
       .eq("job_id", parsedJob.data.id)
       .order("created_at", { ascending: true }),
-    supabase
-      .from("pokemon_species")
-      .select(SPECIES_SELECT)
-      .order("dex_number", { ascending: true })
-      .order("form_key", { ascending: true }),
   ]);
 
-  if (uploadResult.error || fieldResult.error || speciesResult.error) {
+  if (uploadResult.error || fieldResult.error) {
     throw new Error("無法載入辨識確認資料。");
   }
   if (!uploadResult.data) return null;
@@ -172,15 +169,51 @@ export async function getCurrentUserReviewJob(input: unknown): Promise<{
     fieldResult.data,
     "辨識欄位資料格式不正確。",
   );
-  const species = parseArray(
+  const item = mapReviewItem({
+    fields,
+    imageUrl: null,
+    job: parsedJob.data,
+    upload: upload.data,
+  });
+  const structuredSpeciesId = getStructuredSpeciesId(item.fields);
+  const speciesSearchText = getSpeciesSearchText(item.fields);
+  const speciesRequests = [
+    ...(structuredSpeciesId !== null
+      ? [
+          supabase
+            .from("pokemon_species")
+            .select(SPECIES_SELECT)
+            .eq("id", structuredSpeciesId)
+            .eq("is_selectable", true)
+            .limit(1),
+        ]
+      : []),
+    ...(speciesSearchText
+      ? [
+          supabase.rpc("search_pokemon_species", {
+            result_limit: 10,
+            search_query: speciesSearchText,
+          }),
+        ]
+      : []),
+  ];
+  const [speciesResults, signed] = await Promise.all([
+    Promise.all(speciesRequests),
+    supabase.storage
+      .from(UPLOAD_BUCKET)
+      .createSignedUrl(upload.data.storage_path, SIGNED_URL_SECONDS),
+  ]);
+  if (speciesResults.some((result) => result.error)) {
+    throw new Error("無法載入物種資料。");
+  }
+  const speciesRows = parseArray(
     speciesRowSchema.array(),
-    speciesResult.data,
+    speciesResults.flatMap((result) => result.data ?? []),
     "物種資料格式不正確。",
-  ).map(mapSpeciesOption);
-
-  const signed = await supabase.storage
-    .from(UPLOAD_BUCKET)
-    .createSignedUrl(upload.data.storage_path, SIGNED_URL_SECONDS);
+  );
+  const species = Array.from(
+    new Map(speciesRows.map((row) => [row.id, mapSpeciesOption(row)])).values(),
+  );
 
   return {
     item: mapReviewItem({

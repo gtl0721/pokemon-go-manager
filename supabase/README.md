@@ -1,15 +1,15 @@
 # Supabase Step 2
 
-本目錄定義 Pokémon GO Manager 的資料庫基準：PostgreSQL schema、RLS、private Storage bucket、species seed 與人工確認辨識結果的 RPC。尚未建立或連結任何遠端 Supabase project，也尚未部署 migrations。
+本目錄定義 Pokémon GO Manager 的資料庫基準：PostgreSQL schema、RLS、private Storage bucket、完整 species master 與人工確認辨識結果的 RPC。尚未建立或連結任何遠端 Supabase project，也尚未部署 migrations。
 
 ## Step 2 範圍
 
 - 8 張主要 `public` tables 與必要 foreign keys、constraints、indexes
 - `updated_at` 與新使用者 profile triggers
 - user-owned tables 的 Row Level Security
-- authenticated-only 的 Pokémon species metadata
+- authenticated-only 的完整 National Pokédex species master 與搜尋 RPC
 - private `pokemon-screenshots` Storage bucket 與使用者路徑隔離
-- 可重複執行的 30 筆 Pokémon form seed
+- 可重現的 #0001～#1025 species catalog migration 與 reset-time assertion
 - `confirm_recognition_job` transaction RPC
 - 靜態安全審查與可回滾 SQL 驗證腳本
 
@@ -23,6 +23,11 @@
 4. `20260730000400_row_level_security.sql`：privileges、RLS 與 policies
 5. `20260730000500_storage_bucket_and_policies.sql`：private bucket 與 Storage policies
 6. `20260730000600_confirm_recognition_rpc.sql`：安全確認 RPC 與 execute privileges
+7. `20260730000700_upload_foundation.sql`：upload reservation 與 finalize RPC
+8. `20260730000800_vision_worker_foundation.sql`：Worker queue 與 completion RPC
+9. `20260731000100_appraisal_recognition_fields.sql`：Appraisal 欄位與 RPC extension
+10. `20260801000100_pokemon_species_master.sql`：正式物種 schema、RLS 與搜尋 RPC
+11. `20260801000200_pokemon_species_catalog.sql`：固定來源的 1025 筆物種資料
 
 Migration 應依檔名順序套用，不需要人工插入中間步驟。
 
@@ -33,7 +38,7 @@ Migration 應依檔名順序套用，不需要人工插入中間步驟。
 | Table | 用途 |
 |---|---|
 | `profiles` | `auth.users` 的應用程式 profile |
-| `pokemon_species` | 全使用者共用的 Pokémon form metadata |
+| `pokemon_species` | 全使用者共用的 #0001～#1025 正式物種主檔 |
 | `uploads` | 使用者上傳圖片的 metadata |
 | `recognition_jobs` | 每次辨識工作與重試歷史 |
 | `recognition_fields` | 欄位級 OCR 原始值、正規化值與人工確認值 |
@@ -44,7 +49,7 @@ Migration 應依檔名順序套用，不需要人工插入中間步驟。
 ## RLS 設計
 
 - `profiles`：owner `SELECT`、`UPDATE`；由 Auth trigger 建立，不開放 client `INSERT`
-- `pokemon_species`：僅 `authenticated` 可 `SELECT`；不開放一般使用者寫入
+- `pokemon_species`：僅 `authenticated` 可讀取 `is_selectable=true`；不開放一般使用者寫入
 - `uploads`：owner `SELECT`、`INSERT`、`UPDATE`；不開放 `DELETE`
 - `recognition_jobs`：經 `uploads.user_id` 只允許 owner `SELECT`
 - `recognition_fields`：經 job → upload ownership chain 只允許 owner `SELECT`
@@ -76,9 +81,13 @@ Object name 格式：
 
 Bucket ID 已由 `bucket_id` 分離，object name 不可再加上 `pokemon-screenshots/`。Storage policies 使用第一層目錄與 `auth.uid()` 比對。第一版允許 owner 刪除自己的 object，但正式環境應由 server-side cleanup workflow 協調 Storage 與 `uploads` metadata 清理。
 
-## Seed
+## Species master
 
-`supabase/seed.sql` 只包含 30 個 Pokémon forms，以 `(dex_number, form_key)` upsert，因此可重複執行而不增加筆數。
+完整 1025 筆資料由
+`20260801000200_pokemon_species_catalog.sql` 隨 migration 建立；
+`supabase/seed.sql` 在 reset 時再次檢查筆數。資料來源、固定 commit、SHA-256
+與重建指令見 [`docs/pokemon-species-master.md`](../docs/pokemon-species-master.md)。
+Web runtime 不會呼叫外部 Pokémon API。
 
 本機 stack 建立後：
 
